@@ -9,6 +9,7 @@ const BOARDS=[["classic","Classic"],["slate","Slate"],["cream","Cream"],["mint",
 const COLS=[["#c8374b","Red"],["#d9a441","Amber"],["#1f9d7a","Green"],["#2f6fde","Blue"]];
 const SHAPES=[["orb","Orb"],["ring","Ring"],["diamond","Diamond"],["star","Star"],["hex","Hexagon"],["heart","Heart"],["shield","Shield"]];
 const AVATARS=["🙂","😎","🦁","🐯","🦊","🐼","🐸","🦄"];
+if(AVATARS.includes(window.LudoProfileAvatar)){PR.avatar=window.LudoProfileAvatar;commit()}
 const B=(g,v,inner,cls="")=>`<button data-g="${g}" data-v="${v}" class="${cls}" aria-pressed="false">${inner}</button>`;
 const box=document.createElement("div");box.id="cz";box.className="gwin hidden";
 box.innerHTML=`<div class="czbox"><h2 style="margin-bottom:6px">Customize</h2>
@@ -70,7 +71,7 @@ box.onclick=async e=>{
   }
   const b=e.target.closest("[data-g]");if(!b)return;const g=b.dataset.g,v=b.dataset.v;
   if(g==="theme"){document.documentElement.dataset.theme=v;put("theme",v)}else PR[g]=["my"].includes(g)?+v:v;
-  commit();paint();if(g==="avatar"&&window.updateProfileBadge)window.updateProfileBadge();
+  commit();paint();if(g==="avatar"){window.LudoProfileAvatar=PR.avatar;if(window.updateProfileBadge)window.updateProfileBadge()}
 };
 box.oninput=e=>{const r=e.target.closest("[data-r]");if(r){PR[r.dataset.r]=+r.value;commit()}};
 open.onclick=()=>{paint();box.querySelector("#notifStatus").textContent="";box.classList.remove("hidden")};
