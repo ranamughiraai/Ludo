@@ -120,10 +120,14 @@ begin
   if (select count(*) from public.ludo_room_players where room_id=r.id)>=r.player_limit then
     raise exception 'This room is full.';
   end if;
-  select n into v_seat from generate_series(1,3) n
-    where n<r.player_limit and not exists(
-      select 1 from public.ludo_room_players p where p.room_id=r.id and p.seat=n
-    ) order by n limit 1;
+  if r.player_limit=2 then
+    if not exists(select 1 from public.ludo_room_players p where p.room_id=r.id and p.seat=2) then v_seat:=2; end if;
+  else
+    select n into v_seat from generate_series(1,3) n
+      where n<r.player_limit and not exists(
+        select 1 from public.ludo_room_players p where p.room_id=r.id and p.seat=n
+      ) order by n limit 1;
+  end if;
   if v_seat is null then raise exception 'No open seat.'; end if;
   v_name:=left(coalesce(auth.jwt()->'user_metadata'->>'username',split_part(auth.jwt()->>'email','@',1),'Player'),16);
   insert into public.ludo_room_players(room_id,user_id,seat,username)
