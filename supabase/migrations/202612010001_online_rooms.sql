@@ -25,7 +25,7 @@ create table if not exists public.ludo_room_players (
 );
 
 create table if not exists public.ludo_room_messages (
-  id bigint generated always as identity primary key,
+  id uuid primary key default gen_random_uuid(),
   room_id uuid not null references public.ludo_rooms(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
   username text not null,
