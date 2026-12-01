@@ -136,10 +136,10 @@ function notifyIncoming(m){
 function appendMessage(m,notify=false){
   if(!m)return;
   const item=document.createElement("div"),meta=document.createElement("small"),body=document.createElement("p");
-  item.className="chat-message"+(m.user_id===user?.id?" mine":"");
+  item.className="chat-message"+(m.user_id===user?.id?" mine":"");item.dataset.messageId=String(m.id||"");
   meta.textContent=m.username+" · "+new Date(m.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
   body.textContent=m.body;item.append(meta,body);
-  for(const list of [q("#chatMessages"),q("#gameChatMessages")]){if(!list)continue;list.appendChild(item.cloneNode(true));list.scrollTop=list.scrollHeight}
+  for(const list of [q("#chatMessages"),q("#gameChatMessages")]){if(!list)continue;if(m.id&&Array.from(list.children).some(x=>x.dataset.messageId===String(m.id)))continue;list.appendChild(item.cloneNode(true));list.scrollTop=list.scrollHeight}
   if(notify)notifyIncoming(m);
 }
 async function loadMessages(){
@@ -148,11 +148,19 @@ async function loadMessages(){
   if(!error)(data||[]).forEach(m=>appendMessage(m,false));
 }
 async function sendMessage(e){
-  e.preventDefault();const input=e.currentTarget.querySelector("input"),body=input.value.trim();
+  e.preventDefault();const form=e.currentTarget,input=form.querySelector("input"),button=form.querySelector("button"),body=input.value.trim();
+  const errNode=form.parentElement.querySelector(".chat-error");
+  if(errNode)errNode.textContent="";
   if(!body||!room)return;
-  input.value="";
-  const {error}=await sb.from("ludo_room_messages").insert({room_id:room.id,user_id:user.id,username:username(),body});
-  if(error){input.value=body;show(error.message)}
+  input.value="";if(button)button.disabled=true;
+  const {data,error}=await sb.rpc("ludo_send_room_message",{p_room_id:room.id,p_body:body});
+  if(error){
+    input.value=body;const message=error.message||"Message could not be sent.";
+    if(errNode)errNode.textContent=message;
+    show(message);
+    if(!q("#game").classList.contains("hidden")){const toast=q("#toast");toast.textContent="Message not sent. Check connection and retry.";toast.classList.add("show");clearTimeout(sendMessage.timer);sendMessage.timer=setTimeout(()=>toast.classList.remove("show"),3200)}
+  }else if(Array.isArray(data)&&data[0])appendMessage(data[0],false);
+  if(button)button.disabled=false;
 }
 function receiveState(row){
   if(!row)return;version=+row.version||0;
