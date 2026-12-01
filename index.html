@@ -185,6 +185,52 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
   </div>
 </main>
 
+
+<section id="onlinePanel" class="online-panel hidden" aria-label="Online room">
+  <div class="online-card">
+    <header class="online-head"><div><p class="eyebrow">APNA LUDO · ONLINE</p><h2>Play together</h2></div><button id="onlineClose" class="btn ghost" type="button">Back</button></header>
+    <p class="msg" id="onlineNotice" role="status"></p>
+    <div id="createJoin" class="online-create">
+      <div class="online-option"><h3>Create a room</h3><p>Choose a room setup, then share its code.</p>
+        <label class="online-team"><input id="onlineTeam" type="checkbox"> Play as 2 vs 2 teams</label>
+        <button id="createRoomBtn" class="btn" type="button">Create room</button></div>
+      <div class="online-option"><h3>Join a room</h3><p>Enter the six-character code from your friend.</p>
+        <label>Room code<input id="joinCode" type="text" inputmode="text" maxlength="6" placeholder="A1B2C3" autocomplete="off"></label>
+        <button id="joinRoomBtn" class="btn" type="button">Join room</button></div>
+    </div>
+    <div id="onlineLobby" class="hidden">
+      <div class="room-summary"><div><span class="hint">ROOM CODE</span><strong id="roomCode">——</strong></div><button id="copyCode" class="btn ghost" type="button">Copy code</button><span id="roomMeta" class="hint"></span></div>
+      <div class="online-columns">
+        <div class="online-option"><h3>Players <span id="roomStatus" class="hint"></span></h3><ul id="roomPlayers" class="room-players"></ul>
+          <div class="room-actions"><button id="readyBtn" class="btn ghost" type="button">Ready</button><button id="startOnlineBtn" class="btn" type="button" hidden>Start game</button><button id="leaveRoomBtn" class="btn ghost" type="button">Leave room</button></div>
+          <button id="returnOnlineGame" class="btn" type="button" hidden>Return to game</button>
+        </div>
+        <div class="online-option chat-box"><h3>Room chat</h3><div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+          <form id="chatForm" class="chat-form"><input id="chatInput" type="text" maxlength="500" placeholder="Write a message…" autocomplete="off"><button class="btn" type="submit">Send</button></form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+.online-panel{position:fixed;inset:0;z-index:30;background:rgba(18,19,28,.62);backdrop-filter:blur(10px);display:grid;place-items:center;padding:18px;overflow:auto}
+.online-card{width:min(100%,920px);max-height:min(92vh,900px);overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:26px;padding:clamp(18px,4vw,34px);box-shadow:0 28px 90px rgba(0,0,0,.28)}
+.online-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}.online-head h2{margin:0}.eyebrow{font-size:11px;letter-spacing:.14em;color:var(--gold);font-weight:800}
+.online-create,.online-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}.online-option{background:color-mix(in srgb,var(--bg) 74%,var(--panel));border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.online-option h3{font-family:var(--display);font-size:24px;font-weight:400}.online-option p,.online-option .hint{color:var(--muted);font-size:13px}
+.online-option label{color:var(--muted)}.online-option input:not([type=checkbox]){width:100%;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--text);margin-top:5px}
+.online-team{display:flex!important;align-items:center;gap:8px}.online-team input{accent-color:var(--jade)}
+.room-summary{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 0}.room-summary strong{font-size:26px;letter-spacing:.16em;margin-left:10px}
+.room-players{list-style:none;padding:0;display:grid;gap:8px}.room-players li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:9px 0;font-size:14px}
+.room-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}.chat-box{min-height:350px}.chat-messages{height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.chat-message{align-self:flex-start;max-width:85%;padding:8px 11px;border-radius:12px;background:var(--panel);border:1px solid var(--line);overflow-wrap:anywhere}
+.chat-message.mine{align-self:flex-end;background:color-mix(in srgb,var(--bluep) 60%,var(--panel))}
+.chat-message small{font-size:10px;color:var(--muted)}.chat-message p{font-size:13px}
+.chat-form{display:flex;gap:8px}.chat-form input{min-width:0;flex:1}.chat-form .btn{padding:10px 14px}
+@media(max-width:680px){.online-create,.online-columns{grid-template-columns:1fr}.online-card{max-height:96vh}.chat-box{min-height:300px}.chat-messages{height:210px}}
+</style>
+<script src="online.js"></script>
+
 <div id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
@@ -332,7 +378,7 @@ $("#dcount").onclick=e=>{const b=e.target.closest("button");if(b){state.rules.do
 $("#modes").onclick=e=>{const b=e.target.closest(".mode"); if(b){state.mode=b.dataset.mode; render();}};
 $("#players").onclick=e=>{const b=e.target.closest("button"); if(b&&!b.disabled){state.players=+b.dataset.n; render();}};
 $("#rules").onclick=e=>{const b=e.target.closest(".sw"); if(b&&!b.disabled){state.rules[b.dataset.id]=!state.rules[b.dataset.id]; render();}};
-$("#startBtn").onclick=()=>{store.set("setup",state);startGame();};
+$("#startBtn").onclick=()=>{store.set("setup",state);if(state.mode==="online"){Online.open();return;}startGame();};
 
 /* ---------- Restore session ---------- */
 (async()=>{
