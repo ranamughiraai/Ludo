@@ -333,7 +333,7 @@ $("#guest").onclick=()=>enter("Guest"+Math.floor(100+Math.random()*900));
 window.updateProfileBadge=()=>{$("#whoName").textContent=window.LudoProfileName||"Player";$("#avatar").textContent=window.LudoProfileAvatar||window.PR?.avatar||"?";};
 function enter(name,avatar){
   store.set("session",{name});
-  window.LudoProfileName=name;window.LudoProfileAvatar=avatar||window.LudoProfileAvatar||window.PR?.avatar||name[0].toUpperCase();
+  window.LudoProfileName=name;window.LudoProfileAvatar=avatar||window.PR?.avatar||"🙂";
   $("#auth").classList.add("hidden"); $("#home").classList.remove("hidden");
   window.updateProfileBadge();
   $("#hello").textContent="Welcome, "+name;
@@ -341,6 +341,7 @@ function enter(name,avatar){
 }
 $("#logout").onclick=async()=>{
   if(sb) await sb.auth.signOut();
+  window.LudoProfileName="";window.LudoProfileAvatar="";
   store.set("session",null);
   $("#home").classList.add("hidden"); $("#auth").classList.remove("hidden");
 };
