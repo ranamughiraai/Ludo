@@ -277,7 +277,7 @@ $("#authForm").addEventListener("submit", async e=>{
   finally{ $("#submit").disabled=false; }
 });
 $("#forgot").onclick=async e=>{e.preventDefault();const em=$("#email").value.trim();
-  if(!/^\\S+@\\S+\\.\\S+$/.test(em))return say("Type your email above first.");
+  if(!/^\S+@\S+\.\S+$/.test(em))return say("Type your email above first.");
   if(!sb)return say("Password reset needs Supabase to be connected.");
   const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});say(error?error.message:"If that email has an account, a reset link is on its way. Check your inbox.",!error)};
 $("#guest").onclick=()=>enter("Guest"+Math.floor(100+Math.random()*900));
