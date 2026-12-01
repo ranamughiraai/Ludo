@@ -93,7 +93,7 @@ begin
   end if;
   v_name:=left(coalesce(auth.jwt()->'user_metadata'->>'username',split_part(auth.jwt()->>'email','@',1),'Player'),16);
   loop
-    v_code:=upper(substr(encode(gen_random_bytes(5),'hex'),1,6));
+    v_code:=upper(substr(replace(gen_random_uuid()::text,'-',''),1,6));
     exit when not exists(select 1 from public.ludo_rooms where code=v_code);
   end loop;
   insert into public.ludo_rooms(code,host_user_id,player_limit,is_team,settings)
