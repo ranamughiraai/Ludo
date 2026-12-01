@@ -1,5 +1,5 @@
 (()=> {
-let room=null,players=[],user=null,seat=null,channel=null,version=0,started=false;
+let room=null,players=[],user=null,seat=null,channel=null,version=0,started=false,unread=0;
 const q=s=>document.querySelector(s),panel=q("#onlinePanel");
 const show=(text,ok=false)=>{const e=q("#onlineNotice");e.textContent=text;e.className="msg"+(ok?" ok":"");};
 const esc=(s)=>String(s??"");
@@ -48,7 +48,7 @@ async function setRoom(id,mySeat){
   channel=sb.channel("ludo-room-"+id,{config:{presence:{key:user.id}}})
     .on("postgres_changes",{event:"*",schema:"public",table:"ludo_room_players",filter:"room_id=eq."+id},()=>loadRoom())
     .on("postgres_changes",{event:"*",schema:"public",table:"ludo_rooms",filter:"id=eq."+id},()=>refreshRoom())
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"ludo_room_messages",filter:"room_id=eq."+id},payload=>appendMessage(payload.new))
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"ludo_room_messages",filter:"room_id=eq."+id},payload=>appendMessage(payload.new,true))
     .on("postgres_changes",{event:"*",schema:"public",table:"ludo_room_state",filter:"room_id=eq."+id},payload=>receiveState(payload.new))
     .on("presence",{event:"sync"},()=>renderPlayers());
   channel.subscribe(async status=>{if(status==="SUBSCRIBED"){await channel.track({user_id:user.id,seat,username:username()});await loadMessages();}});
@@ -121,18 +121,31 @@ function enterGame(){
   state.rules={...state.rules,...room.settings?.rules};state.dmode=room.settings?.diceMode||"normal";
   togglePanel(false);window.startGame();
 }
-function appendMessage(m){
+function markChatRead(){
+  unread=0;const badge=q("#chatUnread");badge.textContent="";badge.classList.add("hidden");
+}
+function notifyIncoming(m){
+  if(m.user_id===user?.id||q("#game").classList.contains("hidden")||!q("#gameChatDrawer").classList.contains("hidden"))return;
+  unread++;const badge=q("#chatUnread");badge.textContent=unread>9?"9+":String(unread);badge.classList.remove("hidden");
+  const toast=q("#toast");toast.textContent=m.username+": "+m.body;toast.classList.add("show");clearTimeout(notifyIncoming.timer);notifyIncoming.timer=setTimeout(()=>toast.classList.remove("show"),3200);
+  if(document.hidden&&window.PR?.notifications&&typeof Notification!=="undefined"&&Notification.permission==="granted"){
+    const note=new Notification(m.username,{body:m.body,icon:new URL("ludo-icon.svg",location.href).href,tag:"ludo-room-"+room?.id});
+    note.onclick=()=>{window.focus();if(window.showExistingOnlineGame)window.showExistingOnlineGame();q("#gameChatDrawer").classList.remove("hidden");markChatRead();note.close()};
+  }
+}
+function appendMessage(m,notify=false){
   if(!m)return;
   const item=document.createElement("div"),meta=document.createElement("small"),body=document.createElement("p");
   item.className="chat-message"+(m.user_id===user?.id?" mine":"");
   meta.textContent=m.username+" · "+new Date(m.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
   body.textContent=m.body;item.append(meta,body);
   for(const list of [q("#chatMessages"),q("#gameChatMessages")]){if(!list)continue;list.appendChild(item.cloneNode(true));list.scrollTop=list.scrollHeight}
+  if(notify)notifyIncoming(m);
 }
 async function loadMessages(){
   for(const list of [q("#chatMessages"),q("#gameChatMessages")])if(list)list.replaceChildren();
   const {data,error}=await sb.from("ludo_room_messages").select("id,user_id,username,body,created_at").eq("room_id",room.id).order("created_at",{ascending:true}).limit(100);
-  if(!error)(data||[]).forEach(appendMessage);
+  if(!error)(data||[]).forEach(m=>appendMessage(m,false));
 }
 async function sendMessage(e){
   e.preventDefault();const input=e.currentTarget.querySelector("input"),body=input.value.trim();
@@ -154,6 +167,13 @@ async function publishGameState(snapshot,actorSeat){
   version=+data;return version;
 }
 
+
+async function profileUpdated(name){
+  if(user)user={...user,user_metadata:{...user.user_metadata,username:name,avatar:window.PR?.avatar||user.user_metadata?.avatar}};
+  if(channel){try{await channel.track({user_id:user?.id,seat,username:name})}catch(e){}}
+  await loadRoom();
+}
+window.markChatRead=markChatRead;
 q("#onlineClose").onclick=()=>{if(room?.status==="playing"){if(window.showExistingOnlineGame)window.showExistingOnlineGame();return}closeChannel();togglePanel(false);q("#onlineLobby").classList.add("hidden");q("#createJoin").classList.remove("hidden");q("#home").classList.remove("hidden")};
 q("#createRoomBtn").onclick=create;q("#joinRoomBtn").onclick=join;q("#readyBtn").onclick=toggleReady;
 q("#startOnlineBtn").onclick=startRoom;q("#leaveRoomBtn").onclick=leaveRoom;
@@ -161,5 +181,5 @@ q("#copyCode").onclick=async()=>{try{await navigator.clipboard.writeText(room.co
 q("#chatForm").addEventListener("submit",sendMessage);q("#gameChatForm").addEventListener("submit",sendMessage);
 q("#joinCode").addEventListener("input",e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-F0-9]/g,"").slice(0,6)});
 q("#returnOnlineGame").onclick=()=>{if(window.showExistingOnlineGame)window.showExistingOnlineGame()};
-window.Online={open,localSeat,isTeam,currentSeats,playerName,publishGameState,showLobby:()=>togglePanel(true),room:()=>room,seat:localSeat};
+window.Online={open,localSeat,isTeam,currentSeats,playerName,publishGameState,profileUpdated,showLobby:()=>togglePanel(true),room:()=>room,seat:localSeat};
 })();
