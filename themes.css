@@ -69,3 +69,8 @@ html[data-theme] #board .cell[style*=background]{background:inherit}
   #home{padding:18px 14px calc(82px + env(safe-area-inset-bottom))}
   .top{margin-bottom:24px;align-items:flex-start}.who{gap:8px;flex-wrap:wrap;justify-content:flex-end}
 }
+
+.profile-trigger{width:44px;height:44px;padding:9px!important;display:grid;place-items:center}
+.profile-trigger svg{width:22px;height:22px;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.profile-trigger:hover svg{transform:rotate(28deg)}
+@media(max-width:600px){.profile-trigger{width:42px;height:42px;padding:8px!important}}
