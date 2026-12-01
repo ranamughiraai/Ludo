@@ -86,7 +86,7 @@ function renderPlayers(){
   q("#readyBtn").textContent=players.find(p=>p.user_id===user?.id)?.is_ready?"Not ready":"Ready";
   q("#readyBtn").disabled=room?.status!=="waiting";
   q("#startOnlineBtn").hidden=!host||room?.status!=="waiting";
-  q("#startOnlineBtn").disabled=players.length<2||players.some(p=>!p.is_ready);
+  q("#startOnlineBtn").disabled=players.length!==room?.player_limit||players.some(p=>!p.is_ready);
   q("#returnOnlineGame").hidden=room?.status!=="playing"||!started;
 }
 function renderRoom(){renderPlayers();q("#roomStatus").textContent=room?.status==="playing"?"Game is in progress.":room?.status==="waiting"?"Waiting for players.":"Room closed."}
