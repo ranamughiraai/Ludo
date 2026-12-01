@@ -207,7 +207,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
           <button id="returnOnlineGame" class="btn" type="button" hidden>Return to game</button>
         </div>
         <div class="online-option chat-box"><h3>Room chat</h3><div id="chatMessages" class="chat-messages" aria-live="polite"></div>
-          <form id="chatForm" class="chat-form"><input id="chatInput" type="text" maxlength="500" placeholder="Write a message…" autocomplete="off"><button class="btn" type="submit">Send</button></form>
+          <form id="chatForm" class="chat-form"><input id="chatInput" type="text" maxlength="500" placeholder="Write a message…" autocomplete="off"><button class="btn" type="submit" aria-label="Send message" title="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3-6-8-2Zm8 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form><small class="chat-error" role="alert"></small>
         </div>
       </div>
     </div>
