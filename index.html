@@ -135,7 +135,8 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
       <label id="userRow" class="hidden">Username
         <input type="text" id="username" autocomplete="username" minlength="3" maxlength="16" placeholder="e.g. ludo_king"></label>
       <label>Email<input type="email" id="email" autocomplete="email" placeholder="you@example.com"></label>
-      <label>Password<input type="password" id="password" autocomplete="current-password" minlength="6" placeholder="At least 6 characters"></label>
+      <label id="passwordRow">Password<input type="password" id="password" autocomplete="current-password" minlength="6" placeholder="At least 6 characters"></label>
+      <label id="confirmRow" class="hidden">Confirm new password<input type="password" id="confirmPassword" autocomplete="new-password" minlength="6" placeholder="Enter the new password again"></label>
       <a href="#" id="forgot" style="font-size:13px;color:var(--muted)">Forgot password?</a>
       <p class="msg" id="msg" role="alert"></p>
       <button class="btn" id="submit" type="submit">Log in</button>
@@ -211,11 +212,25 @@ d1.onclick=d2.onclick=roll;
 let mode="in";
 function setTab(m){
   mode=m; $("#tabIn").setAttribute("aria-selected",m==="in"); $("#tabUp").setAttribute("aria-selected",m==="up");
-  $("#userRow").classList.toggle("hidden",m==="in");
-  $("#submit").textContent = m==="in" ? "Log in" : "Create account";
+  $(".tabs").classList.remove("hidden");
+  $("#userRow").classList.toggle("hidden",m!=="up");
+  $("#confirmRow").classList.toggle("hidden",m!=="recover");
+  $("#forgot").classList.toggle("hidden",m!=="in");
+  $("#guest").classList.toggle("hidden",m==="recover");
+  $("#submit").textContent = m==="in" ? "Log in" : m==="up" ? "Create account" : "Update password";
   $("#password").autocomplete = m==="in" ? "current-password" : "new-password";
+  if(m!=="recover") $("#confirmPassword").value="";
   say("");
 }
+function showRecovery(){
+  $("#auth").classList.remove("hidden"); $("#home").classList.add("hidden");
+  $(".tabs").classList.add("hidden"); $("#userRow").classList.add("hidden");
+  $("#confirmRow").classList.remove("hidden"); $("#forgot").classList.add("hidden"); $("#guest").classList.add("hidden");
+  $("#password").autocomplete="new-password"; $("#submit").textContent="Update password"; mode="recover";
+  $("#password").focus(); say("Choose a new password for your account.",true);
+}
+if(sb) sb.auth.onAuthStateChange(event=>{ if(event==="PASSWORD_RECOVERY") showRecovery(); });
+if(location.hash.includes("type=recovery")) showRecovery();
 $("#tabIn").onclick=()=>setTab("in"); $("#tabUp").onclick=()=>setTab("up");
 function say(t,ok){const m=$("#msg"); m.textContent=t; m.className="msg"+(ok?" ok":"");}
 
@@ -224,10 +239,20 @@ $("#authForm").addEventListener("submit", async e=>{
   const email=$("#email").value.trim(), pw=$("#password").value, name=$("#username").value.trim();
   if(!/^\S+@\S+\.\S+$/.test(email)) return say("Enter a valid email address.");
   if(pw.length<6) return say("Password must be at least 6 characters.");
+  if(mode==="recover" && pw!==$("#confirmPassword").value) return say("The passwords do not match.");
   if(mode==="up" && !/^[A-Za-z0-9_]{3,16}$/.test(name)) return say("Username: 3 to 16 letters, numbers or underscores.");
   $("#submit").disabled=true;
   try{
     if(sb){
+      if(mode==="recover"){
+        const {error}=await sb.auth.updateUser({password:pw});
+        if(error) throw error;
+        await sb.auth.signOut();
+        history.replaceState(null,"",location.pathname+location.search);
+        setTab("in");
+        say("Password updated. Log in with your new password.",true);
+        return;
+      }
       if(mode==="up"){
         const {data,error}=await sb.auth.signUp({email,password:pw,options:{data:{username:name}}});
         if(error) throw error;
@@ -252,9 +277,9 @@ $("#authForm").addEventListener("submit", async e=>{
   finally{ $("#submit").disabled=false; }
 });
 $("#forgot").onclick=async e=>{e.preventDefault();const em=$("#email").value.trim();
-  if(!/^\S+@\S+\.\S+$/.test(em))return say("Type your email above first.");
+  if(!/^\\S+@\\S+\\.\\S+$/.test(em))return say("Type your email above first.");
   if(!sb)return say("Password reset needs Supabase to be connected.");
-  const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin});say(error?error.message:"Reset link sent. Check your email.",!error)};
+  const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});say(error?error.message:"If that email has an account, a reset link is on its way. Check your inbox.",!error)};
 $("#guest").onclick=()=>enter("Guest"+Math.floor(100+Math.random()*900));
 
 function enter(name){
