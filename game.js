@@ -80,7 +80,7 @@ document.body.appendChild(S);
 /* ---------- Rules ---------- */
 const partner=(a,b)=>G.team&&a!==b&&a%2===b%2;
 const done=s=>G.p[s].every(p=>p===56);
-const label=s=>s===0?"You":(G.team&&s===2?"Partner":"Bot "+NAMES[s])+(G.team?` (Team ${s%2?"B":"A"})`:"");
+const label=s=>G.online?((s===G.mySeat?"You · ":"")+((G.team&&s!==G.mySeat&&partner(G.mySeat,s))?"Partner":Online.playerName(s))+(G.team?` (Team ${s%2?"B":"A"})`:"")):s===0?"You":(G.team&&s===2?"Partner":"Bot "+NAMES[s])+(G.team?` (Team ${s%2?"B":"A"})`:"");
 function enemyAt(o,t,loop,pair){
   if(t<0||(t>50&&!loop))return[];const a=(OFF[o]+t)%52;if(SAFE.has(a))return[];const r=[];
   for(const s of G.seats){if(s===o||partner(s,o))continue;const hit=[];
@@ -127,7 +127,7 @@ function draw(){
   G.seats.forEach(s=>{for(let i=0;i<4;i++){const e=document.createElement("div");e.className="pc new";e.style.setProperty("--c",COL[s]);e.style.setProperty("--n",s*4+i);e.dataset.o=s;e.dataset.i=i;b.appendChild(e);G.el[s][i]=e;setTimeout(()=>e.classList.remove("new"),1500)}});
   const A=q("#arena");A.querySelectorAll(".corner").forEach(e=>e.remove());const area=["1/1","1/2","3/2","3/1"];
   G.seats.forEach(s=>{const c=document.createElement("div");c.className="corner p"+s;c.id="cn"+s;c.style.cssText=`--c:${COL[s]}`;
-    c.innerHTML=`<span class="av">${s===0?(P().avatar||"🙂"):["","🦊","🐼","🐯"][s]}</span><b>${label(s)}</b><small class="ks" id="ks${s}" title="Kills and times captured"></small><div class="cd"><button class="die red" data-s="${s}" data-k="0" id="gd${s}_0" aria-label="Die 1"></button><button class="die blue" data-s="${s}" data-k="1" id="gd${s}_1" aria-label="Die 2"></button></div>`
+    c.innerHTML=`<span class="av">${s===G.mySeat?(P().avatar||"🙂"):["","🦊","🐼","🐯"][s]}</span><b>${label(s)}</b><small class="ks" id="ks${s}" title="Kills and times captured"></small><div class="cd"><button class="die red" data-s="${s}" data-k="0" id="gd${s}_0" aria-label="Die 1"></button><button class="die blue" data-s="${s}" data-k="1" id="gd${s}_1" aria-label="Die 2"></button></div>`
       ;A.appendChild(c)});stats();
 }
 function stats(){G.stats=G.stats||[0,1,2,3].map(()=>({k:0,d:0}));G.seats.forEach(s=>{const e=q("#ks"+s);if(e)e.textContent=`⚔ ${G.stats[s].k}   ☠ ${G.stats[s].d}`})}
@@ -147,14 +147,14 @@ function paintDice(){
   const cur=G.seats[G.turn];
   G.seats.forEach(s=>[0,1].forEach(k=>{const e=q(`#gd${s}_${k}`),live=s===cur&&G.dice.length,v=live?G.dice[k]:(G.last[s]||[])[k];
     e.style.display=k<(G.rules.double?2:1)?"":"none";paint(e,v||[5,4][k]);
-    e.classList.toggle("idle",!live);e.classList.toggle("ready",s===0&&G.phase==="roll");e.classList.toggle("used",!!live&&!!G.used[k]);
-    e.classList.toggle("sel",!!live&&s===0&&G.phase==="move"&&G.sel===k&&!G.used[k]&&G.dice.length>1)}));
+    e.classList.toggle("idle",!live);e.classList.toggle("ready",s===G.mySeat&&G.phase==="roll");e.classList.toggle("used",!!live&&!!G.used[k]);
+    e.classList.toggle("sel",!!live&&s===G.mySeat&&G.phase==="move"&&G.sel===k&&!G.used[k]&&G.dice.length>1)}));
   document.querySelectorAll(".corner").forEach(c=>c.classList.toggle("on",+c.id.slice(2)===cur));
 }
-const cand=()=>moves(0,G.dice[G.sel]).filter(m=>!!m.pair===G.pairMode);
+const cand=()=>moves(G.mySeat,G.dice[G.sel]).filter(m=>!!m.pair===G.pairMode);
 function hl(){
   document.querySelectorAll(".pc.can").forEach(e=>e.classList.remove("can"));const pb=q("#gPair");
-  if(G.phase==="move"&&G.seats[G.turn]===0){const all=moves(0,G.dice[G.sel]),hasP=all.some(m=>m.pair);
+  if(G.phase==="move"&&G.seats[G.turn]===G.mySeat){const all=moves(G.mySeat,G.dice[G.sel]),hasP=all.some(m=>m.pair);
     if(!hasP)G.pairMode=false;else if(!all.some(m=>!m.pair))G.pairMode=true;
     pb.hidden=!hasP;pb.textContent="Move stack together: "+(G.pairMode?"on":"off");
     cand().forEach(m=>{G.el[m.o][m.i].classList.add("can");if(m.pair)G.el[m.o][m.j].classList.add("can")})}
@@ -164,16 +164,17 @@ function hl(){
 
 /* ---------- Flow ---------- */
 function startGame(){
-  const st=state;if(st.mode==="online"){toast("Online rooms arrive in the next update.");return}
-  const team=st.mode==="team",n=team?4:st.players;
-  G={seats:n===2?[0,2]:n===3?[0,1,2]:[0,1,2,3],team,rules:{...st.rules,dmode:st.dmode||"normal"},p:[0,1,2,3].map(()=>[-1,-1,-1,-1]),
+  const st=state,online=st.mode==="online";
+  const team=st.mode==="team"||(online&&Online.isTeam()),n=team?4:st.players;
+  G={online,mySeat:online?Online.localSeat():0,version:0,syncPending:false,seats:online?Online.currentSeats():n===2?[0,2]:n===3?[0,1,2]:[0,1,2,3],team,rules:{...st.rules,dmode:st.dmode||"normal"},p:[0,1,2,3].map(()=>[-1,-1,-1,-1]),
      k:[0,1,2,3].map(()=>[0,0,0,0].map(()=>false)),killed:[false,false,false,false],last:[],stats:[0,1,2,3].map(()=>({k:0,d:0})),turn:0,dice:[],used:[],sel:0,phase:"busy",bonus:false,lock:null,over:false,pairMode:false};
   q("#home").classList.add("hidden");S.classList.remove("hidden");q("#gWin").classList.add("hidden");
-  G.my=P().my||0;setColors(G.my);window.scrollTo(0,0);draw();applyPrefs();layout();startTurn();
+  G.my=P().my||0;setColors(G.online?G.mySeat:G.my);window.scrollTo(0,0);draw();applyPrefs();layout();startTurn();
 }
 function startTurn(){
   const g=G,seat=G.seats[G.turn];G.dice=[];G.used=[];G.sel=0;G.phase="busy";G.pairMode=false;save();hl();
-  if(seat===0){G.phase="roll";paintDice();setMsg("Your turn. Tap a die to roll.")}
+  if(seat===G.mySeat){G.phase="roll";paintDice();setMsg("Your turn. Tap a die to roll.")}
+  else if(G.online){setMsg(label(seat)+" is taking a turn…")}
   else{setMsg(label(seat)+" is playing...");sleep(800).then(()=>{if(g===G&&!g.over)roll()})}
 }
 async function roll(){
@@ -186,12 +187,15 @@ async function roll(){
   if(!availDice(seat).length){setMsg("No move possible.");await sleep(900);if(g!==G)return}
   next();
 }
+function onlineSnapshot(){if(!G)return null;const keys=["seats","team","rules","p","k","killed","last","stats","turn","dice","used","sel","phase","bonus","lock","over","pairMode"];return Object.fromEntries(keys.map(k=>[k,G[k]]))}
+function publishOnline(actorSeat){if(!G?.online||!window.Online)return;const g=G;g.syncPending=true;hl();window.Online.publishGameState(onlineSnapshot(),actorSeat).then(v=>{if(G!==g)return;g.version=v;g.syncPending=false;hl()}).catch(err=>{if(G!==g)return;g.syncPending=false;setMsg("Game sync failed: "+(err.message||"reconnect and try again."));hl()})}
 function next(){
   const g=G,seat=G.seats[G.turn];
-  if(availDice(seat).length){G.phase="move";pick();return}
+  if(availDice(seat).length){G.phase="move";pick();publishOnline(seat);return}
   G.phase="busy";hl();
   if(G.bonus){G.bonus=false;toast("Bonus turn!");sfx("bonus");sleep(700).then(()=>{if(g===G&&!g.over)startTurn()})}
   else{G.lock=null;G.turn=(G.turn+1)%G.seats.length;sleep(500).then(()=>{if(g===G&&!g.over)startTurn()})}
+  publishOnline(seat);
 }
 function threatChance(owner,t,loop=false){
   if(t<0||t>50||SAFE.has((OFF[owner]+t)%52))return 0;
@@ -230,18 +234,19 @@ function score(m){
 }
 function pick(){
   const g=G,seat=G.seats[G.turn],av=availDice(seat);
-  if(seat!==0){let best=null;av.forEach(di=>moves(seat,G.dice[di]).forEach(m=>{const sc=score(m);if(!best||sc>best.sc)best={sc,m,di}}));
+  if(G.online&&seat!==G.mySeat)return;
+  if(seat!==G.mySeat){let best=null;av.forEach(di=>moves(seat,G.dice[di]).forEach(m=>{const sc=score(m);if(!best||sc>best.sc)best={sc,m,di}}));
     sleep(550).then(()=>{if(g===G&&!g.over)play(seat,best.m,best.di)});return}
   if(!av.includes(G.sel))G.sel=av[0];
   const all=av.flatMap(di=>moves(seat,G.dice[di]).map(m=>[m,di]));
-  hl();setMsg((G.team&&done(0)?"Playing for your partner. ":"")+"Tap a glowing piece"+(av.length>1?", or tap a die to switch.":"."));
+  hl();setMsg((G.team&&done(G.mySeat)?"Playing for your partner. ":"")+"Tap a glowing piece"+(av.length>1?", or tap a die to switch.":"."));
   if(new Set(all.map(([m])=>m.o+"-"+m.i+(m.pair?"-"+m.j:""))).size===1){
     G.sel=all[0][1];hl();sleep(550).then(()=>{if(g===G&&!g.over&&G.phase==="move")play(seat,all[0][0],all[0][1])})}
 }
 async function play(seat,m,di){
   const g=G;g.phase="busy";hl();const d=g.dice[di],arr=g.p[m.o],ids=m.pair?[m.i,m.j]:[m.i];
   const hop=x=>{const e=g.el[m.o][x];e.classList.remove("hop");void e.offsetWidth;e.classList.add("hop");sfx("step")};
-  if(g.rules.missKill&&seat===0&&!m.cap.length){
+  if(g.rules.missKill&&seat===g.mySeat&&!m.cap.length){
     const ms=moves(seat,d).filter(x=>x.cap.length).sort((a,b)=>g.p[b.o][b.i]-g.p[a.o][a.i])[0];
     if(ms){g.p[ms.o][ms.i]=-1;g.k[ms.o][ms.i]=false;toast("Missed capture! Your piece went back to base.");layout();await sleep(500);if(g!==G)return}}
   if(arr[m.i]<0){arr[m.i]=0;hop(m.i);sfx("enter");layout();await sleep(280)}
@@ -249,19 +254,19 @@ async function play(seat,m,di){
   if(m.loop)ids.forEach(x=>{g.k[m.o][x]=true});
   g.used[di]=true;
   const hit=enemyAt(m.o,m.t,m.loop,m.pair);
-  if(hit.length){hit.forEach(([s,i])=>g.el[s][i].classList.add("poof"));toast("Captured!");sfx("kill");if(hit.some(h=>h[0]===0))setTimeout(()=>sfx("sad"),450);else if(m.o===0)setTimeout(()=>sfx("laugh"),450);hit.forEach(([s,i])=>burst(xy(s,i,g.p[s][i]),"💥"));await sleep(420);if(g!==G)return;
+  if(hit.length){hit.forEach(([s,i])=>g.el[s][i].classList.add("poof"));toast("Captured!");sfx("kill");if(hit.some(h=>h[0]===g.mySeat))setTimeout(()=>sfx("sad"),450);else if(m.o===g.mySeat)setTimeout(()=>sfx("laugh"),450);hit.forEach(([s,i])=>burst(xy(s,i,g.p[s][i]),"💥"));await sleep(420);if(g!==G)return;
     hit.forEach(([s,i])=>{g.p[s][i]=-1;g.k[s][i]=false;g.el[s][i].classList.remove("poof");g.stats[s].d++});g.stats[m.o].k+=hit.length;stats();
     hit.forEach(([s])=>react(s,"😭"));react(m.o,"😂");
     if(!g.killed[m.o]){g.killed[m.o]=true;g.k[m.o].forEach((kk,x)=>{if(kk){arr[x]=Math.min(arr[x],50);g.k[m.o][x]=false}})}
     layout();if(g.rules.extraKill)g.bonus=true;if(g.rules.stay)g.lock=m.o+"-"+m.i}
   if(m.t===56&&!m.loop&&g.rules.extraHome){g.bonus=true;toast("Home! Bonus turn");sfx("home");burst([6.5,6.5],"⭐")}
-  paintDice();if(checkWin())return;
+  paintDice();if(checkWin()){publishOnline(G.seats[G.turn]);return}
   await sleep(300);if(g!==G)return;next();
 }
 function checkWin(){
   let w=null;if(G.team){for(const t of[0,1])if(done(t)&&done(t+2))w=t}else for(const s of G.seats)if(done(s))w=s;
   if(w===null)return false;G.over=true;sfx("win");try{localStorage.removeItem(SK)}catch(e){}
-  confetti();q("#gWinT").textContent="🏆 "+(G.team?(w===0?"Your team wins!":"The other team wins"):(w===0?"You win!":label(w)+" wins"));
+  confetti();q("#gWinT").textContent="🏆 "+(G.team?(w%2===G.mySeat%2?"Your team wins!":"The other team wins"):(w===G.mySeat?"You win!":label(w)+" wins"));
   q("#gWin").classList.remove("hidden");return true;
 }
 
@@ -270,22 +275,24 @@ const SK="ludo_save";
 function save(){if(P().autosave===false||!G||G.over)return;try{localStorage.setItem(SK,JSON.stringify({...G,el:undefined}))}catch(e){}}
 function cont(){let has=false;try{has=!!localStorage.getItem(SK)}catch(e){}q("#contBtn").hidden=!has}
 function resume(){let d;try{d=JSON.parse(localStorage.getItem(SK))}catch(e){}if(!d)return;
-  G={...d,dice:[],used:[],phase:"busy",over:false};setColors(G.my||0);q("#home").classList.add("hidden");S.classList.remove("hidden");q("#gWin").classList.add("hidden");
+  G={...d,mySeat:0,online:false,dice:[],used:[],phase:"busy",over:false};setColors(G.my||0);q("#home").classList.add("hidden");S.classList.remove("hidden");q("#gWin").classList.add("hidden");
   draw();applyPrefs();layout();startTurn()}
 function applyPrefs(){const p=P(),b=q("#board");b.className="ps-"+(p.piece||"orb")+" bt-"+(p.btheme||"classic");b.style.setProperty("--ps",(p.psize||100)/100);
   S.style.setProperty("--gw",(p.bsize||760)+"px");snd.on=p.sound!==false;snd.vol=(p.vol==null?60:p.vol)/100}
 window.applyPrefs=applyPrefs;
 /* ---------- Events ---------- */
 q("#arena").onclick=e=>{
-  if(!G||G.over)return;
+  if(!G||G.over||G.syncPending)return;
   const dd=e.target.closest(".die");
-  if(dd){if(+dd.dataset.s!==0)return;const k=+dd.dataset.k;if(G.phase==="roll")return roll();
-    if(G.phase==="move"&&G.seats[G.turn]===0&&availDice(0).includes(k)){G.sel=k;hl()}return}
+  if(dd){if(+dd.dataset.s!==G.mySeat)return;const k=+dd.dataset.k;if(G.phase==="roll"&&G.seats[G.turn]===G.mySeat)return roll();
+    if(G.phase==="move"&&G.seats[G.turn]===G.mySeat&&availDice(G.mySeat).includes(k)){G.sel=k;hl()}return}
       const t=e.target.closest(".pc.can");if(!t||G.phase!=="move")return;
-  const i=+t.dataset.i,m=cand().find(x=>x.o==t.dataset.o&&(x.i===i||x.j===i));if(m)play(0,m,G.sel);
+  const i=+t.dataset.i,m=cand().find(x=>x.o==t.dataset.o&&(x.i===i||x.j===i));if(m)play(G.mySeat,m,G.sel);
 };
-const menu=()=>{G=null;cont();S.classList.add("hidden");q("#gWin").classList.add("hidden");q("#home").classList.remove("hidden")};
-q("#gBack").onclick=menu;q("#gMenu").onclick=menu;q("#gAgain").onclick=()=>startGame();
-q("#gPair").onclick=()=>{if(G&&!G.over){G.pairMode=!G.pairMode;hl()}};q("#contBtn").onclick=resume;q("#gFs").onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
+const menu=()=>{if(G?.online){S.classList.add("hidden");q("#gWin").classList.add("hidden");Online.showLobby();return}G=null;cont();S.classList.add("hidden");q("#gWin").classList.add("hidden");q("#home").classList.remove("hidden")};
+q("#gBack").onclick=menu;q("#gMenu").onclick=menu;q("#gAgain").onclick=()=>G?.online?toast("Create a new online room to play again."):startGame();
+q("#gPair").onclick=()=>{if(G&&!G.over&&!G.syncPending){G.pairMode=!G.pairMode;hl()}};q("#contBtn").onclick=resume;q("#gFs").onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
+window.applyOnlineSnapshot=(data,version)=>{if(!G?.online||!data)return;if(version<=G.version)return;const localSeat=G.mySeat,localColor=G.my;G={...data,online:true,mySeat:localSeat,my:localColor,version,syncPending:false};draw();layout();if(G.over){checkWin();return}if(G.seats[G.turn]===G.mySeat){if(G.phase==="busy")setTimeout(()=>{if(G&&G.online&&G.phase==="busy"&&G.seats[G.turn]===G.mySeat)startTurn()},450);else if(G.phase==="move")pick();else if(G.phase==="roll"){hl();setMsg("Your turn. Tap a die to roll.")}}else{hl();setMsg(label(G.seats[G.turn])+" is playing…")}};
+window.showExistingOnlineGame=()=>{if(G?.online){q("#home").classList.add("hidden");document.querySelector("#onlinePanel").classList.add("hidden");S.classList.remove("hidden");layout();hl()}};
 cont();applyPrefs();window.startGame=startGame;
 })();
