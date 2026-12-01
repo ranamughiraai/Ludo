@@ -193,9 +193,40 @@ function next(){
   if(G.bonus){G.bonus=false;toast("Bonus turn!");sfx("bonus");sleep(700).then(()=>{if(g===G&&!g.over)startTurn()})}
   else{G.lock=null;G.turn=(G.turn+1)%G.seats.length;sleep(500).then(()=>{if(g===G&&!g.over)startTurn()})}
 }
+function threatChance(owner,t,loop=false){
+  if(t<0||t>50||SAFE.has((OFF[owner]+t)%52))return 0;
+  const square=(OFF[owner]+t)%52,faces=new Set();
+  for(const enemy of G.seats){
+    if(enemy===owner||partner(owner,enemy))continue;
+    for(let i=0;i<4;i++){
+      const p=G.p[enemy][i];if(p<0||p>50)continue;
+      for(let d=1;d<=6;d++){
+        const m=one(enemy,i,d);
+        if(m&&m.t<=50&&(OFF[enemy]+m.t)%52===square)faces.add(d);
+      }
+    }
+  }
+  const oneDie=faces.size/6;
+  return G.rules.double?1-Math.pow(1-oneDie,2):oneDie;
+}
 function score(m){
-  let s=Math.random();if(m.cap.length)s+=100*m.cap.length;if(m.t===56&&!m.loop)s+=80;if(G.p[m.o][m.i]<0)s+=60;
-  if(m.t<=50&&SAFE.has((OFF[m.o]+m.t)%52))s+=15;if(m.pair)s+=5;return s+(m.loop?0:m.t*.3);
+  const from=G.p[m.o][m.i],toOnTrack=m.loop||(m.t>=0&&m.t<=50);
+  let value=Math.random()*3;
+  if(m.cap.length)value+=58*m.cap.length;
+  if(m.t===56&&!m.loop)value+=105;
+  if(from<0){
+    const active=G.p[m.o].filter(p=>p>=0&&p<56).length;
+    value+=34-Math.min(active,4)*4;
+  }else if(!m.loop)value+=Math.max(0,m.t-from)*.35;
+  if(toOnTrack){
+    const risk=threatChance(m.o,m.t,m.loop);
+    value-=risk*(m.pair&&G.rules.stack?8:48);
+    if(m.t<=50&&SAFE.has((OFF[m.o]+m.t)%52))value+=15;
+    if(from>=0&&threatChance(m.o,from)*.9>risk)value+=10;
+    if(G.rules.stack&&G.p[m.o].some((p,i)=>i!==m.i&&p===m.t))value+=8;
+  }
+  if(m.pair)value+=5;
+  return value;
 }
 function pick(){
   const g=G,seat=G.seats[G.turn],av=availDice(seat);
