@@ -9,7 +9,7 @@ function localSeat(){return seat??0}
 function playerName(s){return players.find(p=>+p.seat===+s)?.username||("Player "+(s+1))}
 function isTeam(){return !!room?.is_team}
 function currentSeats(){return room?.player_limit===2?[0,2]:room?.player_limit===3?[0,1,2]:[0,1,2,3]}
-function togglePanel(on){panel.classList.toggle("hidden",!on);q("#home").classList.toggle("hidden",on);q("#game").classList.add("hidden")}
+function togglePanel(on){panel.classList.toggle("hidden",!on);q("#home").classList.toggle("hidden",on);q("#game").classList.add("hidden");if(q("#gChat"))q("#gChat").hidden=on||!room||room.status!=="playing"}
 function open(){if(!sb){show("Online play needs your Supabase connection.");togglePanel(true);return}
   sb.auth.getUser().then(({data,error})=>{if(error||!data.user){togglePanel(true);show("Please log in to create or join an online room.");return}
     user=data.user;togglePanel(true);show("");
@@ -114,18 +114,19 @@ function enterGame(){
 }
 function appendMessage(m){
   if(!m)return;
-  const list=q("#chatMessages"),item=document.createElement("div"),meta=document.createElement("small"),body=document.createElement("p");
+  const item=document.createElement("div"),meta=document.createElement("small"),body=document.createElement("p");
   item.className="chat-message"+(m.user_id===user?.id?" mine":"");
   meta.textContent=m.username+" · "+new Date(m.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-  body.textContent=m.body;item.append(meta,body);list.appendChild(item);list.scrollTop=list.scrollHeight;
+  body.textContent=m.body;item.append(meta,body);
+  for(const list of [q("#chatMessages"),q("#gameChatMessages")]){if(!list)continue;list.appendChild(item.cloneNode(true));list.scrollTop=list.scrollHeight}
 }
 async function loadMessages(){
-  const list=q("#chatMessages");list.replaceChildren();
+  for(const list of [q("#chatMessages"),q("#gameChatMessages")])if(list)list.replaceChildren();
   const {data,error}=await sb.from("ludo_room_messages").select("id,user_id,username,body,created_at").eq("room_id",room.id).order("created_at",{ascending:true}).limit(100);
   if(!error)(data||[]).forEach(appendMessage);
 }
 async function sendMessage(e){
-  e.preventDefault();const input=q("#chatInput"),body=input.value.trim();
+  e.preventDefault();const input=e.currentTarget.querySelector("input"),body=input.value.trim();
   if(!body||!room)return;
   input.value="";
   const {error}=await sb.from("ludo_room_messages").insert({room_id:room.id,user_id:user.id,username:username(),body});
@@ -144,11 +145,11 @@ async function publishGameState(snapshot,actorSeat){
   version=+data;return version;
 }
 
-q("#onlineClose").onclick=()=>{closeChannel();togglePanel(false);q("#onlineLobby").classList.add("hidden");q("#createJoin").classList.remove("hidden");q("#home").classList.remove("hidden")};
+q("#onlineClose").onclick=()=>{if(room?.status==="playing"){if(window.showExistingOnlineGame)window.showExistingOnlineGame();return}closeChannel();togglePanel(false);q("#onlineLobby").classList.add("hidden");q("#createJoin").classList.remove("hidden");q("#home").classList.remove("hidden")};
 q("#createRoomBtn").onclick=create;q("#joinRoomBtn").onclick=join;q("#readyBtn").onclick=toggleReady;
 q("#startOnlineBtn").onclick=startRoom;q("#leaveRoomBtn").onclick=leaveRoom;
 q("#copyCode").onclick=async()=>{try{await navigator.clipboard.writeText(room.code);show("Room code copied.",true)}catch(e){show("Room code: "+room.code)}};
-q("#chatForm").addEventListener("submit",sendMessage);
+q("#chatForm").addEventListener("submit",sendMessage);q("#gameChatForm").addEventListener("submit",sendMessage);
 q("#joinCode").addEventListener("input",e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-F0-9]/g,"").slice(0,6)});
 q("#returnOnlineGame").onclick=()=>{if(window.showExistingOnlineGame)window.showExistingOnlineGame()};
 window.Online={open,localSeat,isTeam,currentSeats,playerName,publishGameState,showLobby:()=>togglePanel(true),room:()=>room,seat:localSeat};
