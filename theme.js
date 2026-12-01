@@ -1,0 +1,47 @@
+/* Preferences, Customize box (themes, board, pieces, sound, autosave) and dice-mode picker */
+(()=>{
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let st={};try{st=JSON.parse(get("ludo_prefs"))||{}}catch(e){}
+const PR=window.PR={piece:"orb",btheme:"classic",my:0,psize:100,bsize:760,sound:true,vol:60,autosave:true,avatar:"🙂",dmode:"normal",...st};
+const commit=()=>{put("ludo_prefs",JSON.stringify(PR));window.applyPrefs&&window.applyPrefs()};
+const THEMES=[["light","#f7f5f1","#c8374b"],["dark","#14121f","#e0b862"],["aurora","#c9b3ff","#ff8fc2"],["sunset","#ffb08a","#c2185b"]];
+const BOARDS=[["classic","Classic"],["slate","Slate"],["cream","Cream"],["mint","Mint"]];
+const COLS=[["#c8374b","Red"],["#d9a441","Amber"],["#1f9d7a","Green"],["#2f6fde","Blue"]];
+const SHAPES=[["orb","Orb"],["ring","Ring"],["diamond","Diamond"],["star","Star"],["hex","Hexagon"],["heart","Heart"],["shield","Shield"]];
+const AVATARS=["🙂","😎","🦁","🐯","🦊","🐼","🐸","🦄"];
+const B=(g,v,inner,cls="")=>`<button data-g="${g}" data-v="${v}" class="${cls}" aria-pressed="false">${inner}</button>`;
+const box=document.createElement("div");box.id="cz";box.className="gwin hidden";
+box.innerHTML=`<div class="czbox"><h2 style="margin-bottom:6px">Customize</h2>
+<h3>App theme</h3><div class="seg">${THEMES.map(([n,a,b])=>B("theme",n,`<i class="tdot" style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></i>${n[0].toUpperCase()+n.slice(1)}`)).join("")}</div>
+<h3>Board</h3><div class="seg">${BOARDS.map(([n,l])=>B("btheme",n,l)).join("")}</div>
+<h3>Your colour <small>(next game)</small></h3><div class="seg">${COLS.map(([c,l],i)=>B("my",i,`<i class="tdot" style="background:${c}"></i>${l}`)).join("")}</div>
+<h3>Piece shape</h3><div class="seg pieces">${SHAPES.map(([n,l])=>B("piece",n,`<i class="pv" style="--c:#c8374b"></i>${l}`,"ps-"+n)).join("")}</div>
+<h3>Piece size</h3><input type="range" min="70" max="130" data-r="psize">
+<h3>Board size</h3><input type="range" min="440" max="1000" step="20" data-r="bsize">
+<h3>Avatar</h3><div class="seg">${AVATARS.map(a=>B("avatar",a,a)).join("")}</div>
+<h3>Sound</h3><div class="czrow"><button class="sw" role="switch" data-t="sound" aria-label="Sound"></button><input type="range" min="0" max="100" data-r="vol"></div>
+<h3>Auto-save game</h3><div class="czrow"><button class="sw" role="switch" data-t="autosave" aria-label="Auto-save"></button><small>Resume from the menu with Continue game.</small></div>
+<button class="btn" id="czClose" style="margin-top:22px;width:100%">Done</button></div>`;
+document.body.appendChild(box);
+const open=document.createElement("button");open.id="czOpen";open.className="btn ghost";open.textContent="Customize";document.body.appendChild(open);
+function paint(){
+  box.querySelectorAll("[data-g]").forEach(b=>{const g=b.dataset.g,v=b.dataset.v,cur=g==="theme"?document.documentElement.dataset.theme:PR[g];b.setAttribute("aria-pressed",String(cur)===v)});
+  box.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-checked",!!PR[b.dataset.t]));
+  box.querySelectorAll("[data-r]").forEach(r=>r.value=PR[r.dataset.r]);
+}
+box.onclick=e=>{
+  if(e.target===box||e.target.id==="czClose"){box.classList.add("hidden");return}
+  const t=e.target.closest("[data-t]");if(t){PR[t.dataset.t]=!PR[t.dataset.t];commit();paint();return}
+  const b=e.target.closest("[data-g]");if(!b)return;const g=b.dataset.g,v=b.dataset.v;
+  if(g==="theme"){document.documentElement.dataset.theme=v;put("theme",v)}else PR[g]=["my"].includes(g)?+v:v;
+  commit();paint();
+};
+box.oninput=e=>{const r=e.target.closest("[data-r]");if(r){PR[r.dataset.r]=+r.value;commit()}};
+open.onclick=()=>{paint();box.classList.remove("hidden")};
+document.documentElement.dataset.theme=get("theme")||"light";
+/* dice mode (lives in the game menu) */
+const D=document.getElementById("dmode"),H=document.getElementById("dhint"),DH={normal:"Fair dice.",furious:"Sixes come up much more, and numbers that capture come up less.",builder:"Numbers that capture come up more, and sixes are rarer."};
+function setD(d){PR.dmode=d;state.dmode=d;commit();D.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.d===d));H.textContent=DH[d]}
+D.onclick=e=>{const b=e.target.closest("button");if(b)setD(b.dataset.d)};
+setD(PR.dmode);paint();window.applyPrefs&&window.applyPrefs();
+})();
