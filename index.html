@@ -229,8 +229,9 @@ function showRecovery(){
   $("#password").autocomplete="new-password"; $("#submit").textContent="Update password"; mode="recover";
   $("#password").focus(); say("Choose a new password for your account.",true);
 }
-if(sb) sb.auth.onAuthStateChange(event=>{ if(event==="PASSWORD_RECOVERY") showRecovery(); });
-if(location.hash.includes("type=recovery")) showRecovery();
+let recoveryActive=location.hash.includes("type=recovery") || new URLSearchParams(location.search).get("type")==="recovery";
+if(sb) sb.auth.onAuthStateChange(event=>{ if(event==="PASSWORD_RECOVERY"){ recoveryActive=true; showRecovery(); } });
+if(recoveryActive) showRecovery();
 $("#tabIn").onclick=()=>setTab("in"); $("#tabUp").onclick=()=>setTab("up");
 function say(t,ok){const m=$("#msg"); m.textContent=t; m.className="msg"+(ok?" ok":"");}
 
@@ -335,7 +336,7 @@ $("#startBtn").onclick=()=>{store.set("setup",state);startGame();};
 
 /* ---------- Restore session ---------- */
 (async()=>{
-  if(sb){ const {data}=await sb.auth.getSession(); if(data.session){ const u=data.session.user; enter(u.user_metadata?.username||u.email.split("@")[0]); return; } }
+  if(sb){ const {data}=await sb.auth.getSession(); if(data.session && !recoveryActive && mode!=="recover"){ const u=data.session.user; enter(u.user_metadata?.username||u.email.split("@")[0]); return; } }
   else { const s=store.get("session"); if(s&&s.name) enter(s.name); }
 })();
 </script>
