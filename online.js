@@ -9,7 +9,7 @@ function localSeat(){return seat??0}
 function playerName(s){return players.find(p=>+p.seat===+s)?.username||("Player "+(s+1))}
 function isTeam(){return !!room?.is_team}
 function currentSeats(){return room?.player_limit===2?[0,2]:room?.player_limit===3?[0,1,2]:[0,1,2,3]}
-function togglePanel(on){panel.classList.toggle("hidden",!on);q("#home").classList.toggle("hidden",on);q("#game").classList.add("hidden");if(q("#gChat"))q("#gChat").hidden=on||!room||room.status!=="playing"}
+function togglePanel(on){panel.classList.toggle("hidden",!on);q("#home").classList.toggle("hidden",on);q("#game").classList.add("hidden");q("#czOpen")?.classList.toggle("hidden",on);if(q("#gChat"))q("#gChat").hidden=on||!room||room.status!=="playing"}
 function open(){if(!sb){show("Online play needs your Supabase connection.");togglePanel(true);return}
   sb.auth.getUser().then(({data,error})=>{if(error||!data.user){togglePanel(true);show("Please log in to create or join an online room.");return}
     user=data.user;togglePanel(true);show("");
