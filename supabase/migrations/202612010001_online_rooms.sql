@@ -151,13 +151,13 @@ $$;
 create or replace function public.ludo_start_room(p_room_id uuid)
 returns void language plpgsql security definer set search_path=public
 as $$
-declare v_count integer; v_host uuid; v_status text;
+declare v_count integer; v_limit integer; v_host uuid; v_status text;
 begin
-  select host_user_id,status into v_host,v_status from public.ludo_rooms where id=p_room_id for update;
+  select host_user_id,status,player_limit into v_host,v_status,v_limit from public.ludo_rooms where id=p_room_id for update;
   if not found or v_host<>auth.uid() then raise exception 'Only the room host can start.'; end if;
   if v_status<>'waiting' then raise exception 'This room is not waiting.'; end if;
   select count(*) into v_count from public.ludo_room_players where room_id=p_room_id;
-  if v_count<2 then raise exception 'At least 2 players must join.'; end if;
+  if v_count<>v_limit then raise exception 'Wait until all room seats are filled.'; end if;
   if exists(select 1 from public.ludo_room_players where room_id=p_room_id and not is_ready) then
     raise exception 'Wait until every player is ready.';
   end if;
