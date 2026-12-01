@@ -26,7 +26,7 @@ box.innerHTML=`<div class="czbox"><h2 style="margin-bottom:6px">Customize</h2>
 <h3>Auto-save game</h3><div class="czrow"><button class="sw" role="switch" data-t="autosave" aria-label="Auto-save"></button><small>Resume from the menu with Continue game.</small></div>
 <button class="btn" id="czClose" style="margin-top:22px;width:100%">Done</button></div>`;
 document.body.appendChild(box);
-const open=document.createElement("button");open.id="czOpen";open.className="btn ghost";open.textContent="Customize";document.body.appendChild(open);
+const open=document.createElement("button");open.id="czOpen";open.className="btn ghost profile-trigger";open.setAttribute("aria-label","Customize");open.title="Customize";open.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm0-6 1.1 2.2a7.8 7.8 0 0 1 1.8.7l2.4-.6 1.7 1.7-.6 2.4c.3.6.6 1.2.7 1.8l2.2 1.1v2.4l-2.2 1.1a7.8 7.8 0 0 1-.7 1.8l.6 2.4-1.7 1.7-2.4-.6a7.8 7.8 0 0 1-1.8.7L12 23l-1.1-2.2a7.8 7.8 0 0 1-1.8-.7l-2.4.6L5 19l.6-2.4a7.8 7.8 0 0 1-.7-1.8L2.7 13.7v-2.4l2.2-1.1a7.8 7.8 0 0 1 .7-1.8L5 6l1.7-1.7 2.4.6c.6-.3 1.2-.6 1.8-.7Z" transform="translate(-.7,-.7) scale(1.06)" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';document.body.appendChild(open);
 async function saveProfile(){
   const input=box.querySelector("#profileName"),msg=box.querySelector("#profileMsg"),name=input.value.trim();
   msg.className="hint";
