@@ -89,7 +89,16 @@ function renderPlayers(){
   q("#startOnlineBtn").disabled=players.length!==room?.player_limit||players.some(p=>!p.is_ready);
   q("#returnOnlineGame").hidden=room?.status!=="playing"||!started;
 }
-function renderRoom(){renderPlayers();q("#roomStatus").textContent=room?.status==="playing"?"Game is in progress.":room?.status==="waiting"?"Waiting for players.":"Room closed."}
+function renderRoom(){
+  renderPlayers();
+  if(!room){q("#roomStatus").textContent="";return}
+  if(room.status==="playing"){q("#roomStatus").textContent="Game is in progress.";return}
+  if(room.status!=="waiting"){q("#roomStatus").textContent="Room closed.";return}
+  const ready=players.filter(p=>p.is_ready).length,host=room.host_user_id===user?.id;
+  if(players.length<room.player_limit)q("#roomStatus").textContent="Waiting for players · "+players.length+"/"+room.player_limit+" joined";
+  else if(ready<players.length)q("#roomStatus").textContent="Waiting for "+(players.length-ready)+" player(s) to tap Ready";
+  else q("#roomStatus").textContent=host?"All ready · You can start the game":"All ready · Waiting for the host";
+}
 async function toggleReady(){
   const p=players.find(x=>x.user_id===user.id);if(!p)return;
   const {error}=await sb.rpc("ludo_set_ready",{p_room_id:room.id,p_ready:!p.is_ready});
