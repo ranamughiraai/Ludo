@@ -148,6 +148,104 @@ begin
 end;
 $$;
 
+create or replace function public.ludo_update_profile_name(p_username text)
+returns void language plpgsql security definer set search_path=public
+as $
+begin
+  if auth.uid() is null then raise exception 'Please log in first.'; end if;
+  if p_username !~ '^[A-Za-z0-9_]{3,16}
+returns void language plpgsql security definer set search_path=public
+as $$
+declare v_count integer; v_limit integer; v_host uuid; v_status text;
+begin
+  select host_user_id,status,player_limit into v_host,v_status,v_limit from public.ludo_rooms where id=p_room_id for update;
+  if not found or v_host<>auth.uid() then raise exception 'Only the room host can start.'; end if;
+  if v_status<>'waiting' then raise exception 'This room is not waiting.'; end if;
+  select count(*) into v_count from public.ludo_room_players where room_id=p_room_id;
+  if v_count<>v_limit then raise exception 'Wait until all room seats are filled.'; end if;
+  if exists(select 1 from public.ludo_room_players where room_id=p_room_id and not is_ready) then
+    raise exception 'Wait until every player is ready.';
+  end if;
+  update public.ludo_rooms set status='playing' where id=p_room_id;
+  insert into public.ludo_room_state(room_id,version,game_state) values(p_room_id,0,null)
+    on conflict(room_id) do update set version=0,game_state=null,updated_at=now();
+end;
+$$;
+
+create or replace function public.ludo_leave_room(p_room_id uuid)
+returns void language plpgsql security definer set search_path=public
+as $$
+declare v_host uuid; v_status text;
+begin
+  select host_user_id,status into v_host,v_status from public.ludo_rooms where id=p_room_id for update;
+  if not found then return; end if;
+  if v_status='playing' then raise exception 'Use disconnect/reconnect during a game; do not leave the room.'; end if;
+  delete from public.ludo_room_players where room_id=p_room_id and user_id=auth.uid();
+  if v_host=auth.uid() then
+    update public.ludo_rooms set status='abandoned' where id=p_room_id;
+  end if;
+end;
+$$;
+
+create or replace function public.ludo_publish_game_state(p_room_id uuid,p_actor_seat smallint,p_expected_version bigint,p_game_state jsonb)
+returns bigint language plpgsql security definer set search_path=public
+as $$
+declare v_state jsonb; v_version bigint; v_turn integer; v_seat integer;
+begin
+  if not exists(select 1 from public.ludo_room_players
+      where room_id=p_room_id and user_id=auth.uid() and seat=p_actor_seat) then
+    raise exception 'You are not seated in this room.';
+  end if;
+  select version,game_state into v_version,v_state from public.ludo_room_state
+    where room_id=p_room_id for update;
+  if not found then raise exception 'Game state is not initialized.'; end if;
+  if v_version<>p_expected_version then raise exception 'Game changed; syncing latest state.'; end if;
+  if v_state is null then
+    if p_actor_seat<>0 then raise exception 'The host initializes the game first.'; end if;
+  else
+    v_turn:=coalesce((v_state->>'turn')::integer,0);
+    v_seat:=coalesce((v_state->'seats'->>v_turn)::integer,0);
+    if v_seat<>p_actor_seat then raise exception 'It is not your turn.'; end if;
+  end if;
+  update public.ludo_room_state set version=version+1,game_state=p_game_state,updated_at=now()
+    where room_id=p_room_id returning version into v_version;
+  return v_version;
+end;
+$$;
+
+revoke all on function public.ludo_create_room(smallint,boolean,jsonb) from public,anon;
+revoke all on function public.ludo_join_room(text) from public,anon;
+revoke all on function public.ludo_set_ready(uuid,boolean) from public,anon;
+revoke all on function public.ludo_update_profile_name(text) from public,anon;
+revoke all on function public.ludo_start_room(uuid) from public,anon;
+revoke all on function public.ludo_leave_room(uuid) from public,anon;
+revoke all on function public.ludo_publish_game_state(uuid,smallint,bigint,jsonb) from public,anon;
+grant execute on function public.ludo_create_room(smallint,boolean,jsonb) to authenticated;
+grant execute on function public.ludo_join_room(text) to authenticated;
+grant execute on function public.ludo_set_ready(uuid,boolean) to authenticated;
+grant execute on function public.ludo_update_profile_name(text) to authenticated;
+grant execute on function public.ludo_start_room(uuid) to authenticated;
+grant execute on function public.ludo_leave_room(uuid) to authenticated;
+grant execute on function public.ludo_publish_game_state(uuid,smallint,bigint,jsonb) to authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['ludo_rooms','ludo_room_players','ludo_room_messages','ludo_room_state'] loop
+    if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename=t) then
+      execute format('alter publication supabase_realtime add table public.%I',t);
+    end if;
+  end loop;
+end $$;
+ then
+    raise exception 'Username must be 3–16 letters, numbers or underscores.';
+  end if;
+  update public.profiles set username=p_username where id=auth.uid();
+  if not found then raise exception 'Profile not found.'; end if;
+  update public.ludo_room_players set username=p_username where user_id=auth.uid();
+end;
+$;
+
 create or replace function public.ludo_start_room(p_room_id uuid)
 returns void language plpgsql security definer set search_path=public
 as $$
