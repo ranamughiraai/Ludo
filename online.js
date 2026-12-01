@@ -53,6 +53,11 @@ async function setRoom(id,mySeat){
     .on("presence",{event:"sync"},()=>renderPlayers());
   channel.subscribe(async status=>{if(status==="SUBSCRIBED"){await channel.track({user_id:user.id,seat,username:username()});await loadMessages();}});
   renderRoom();
+  if(room.status==="playing"){
+    enterGame();
+    const saved=await sb.from("ludo_room_state").select("version,game_state").eq("room_id",room.id).maybeSingle();
+    if(saved.data)receiveState(saved.data);
+  }
 }
 async function loadRoom(){
   if(!room)return;
@@ -138,7 +143,7 @@ async function publishGameState(snapshot,actorSeat){
   if(error)throw error;
   version=+data;return version;
 }
-q("#onlineOpen").onclick=open;
+
 q("#onlineClose").onclick=()=>{closeChannel();togglePanel(false);q("#onlineLobby").classList.add("hidden");q("#createJoin").classList.remove("hidden");q("#home").classList.remove("hidden")};
 q("#createRoomBtn").onclick=create;q("#joinRoomBtn").onclick=join;q("#readyBtn").onclick=toggleReady;
 q("#startOnlineBtn").onclick=startRoom;q("#leaveRoomBtn").onclick=leaveRoom;
