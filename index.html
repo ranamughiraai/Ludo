@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ludo</title>
+<title>Apna Ludo</title>
+<link rel="icon" type="image/svg+xml" href="ludo-icon.svg">
 <meta name="theme-color" content="#f7f5f1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -304,11 +305,11 @@ $("#authForm").addEventListener("submit", async e=>{
         const {data,error}=await sb.auth.signUp({email,password:pw,options:{data:{username:name}}});
         if(error) throw error;
         if(!data.session){ say("Account created. Check your email to confirm, then log in.",true); setTab("in"); return; }
-        enter(name);
+        enter(name,data.user.user_metadata?.avatar);
       } else {
         const {data,error}=await sb.auth.signInWithPassword({email,password:pw});
         if(error) throw error;
-        enter(data.user.user_metadata?.username || email.split("@")[0]);
+        enter(data.user.user_metadata?.username || email.split("@")[0],data.user.user_metadata?.avatar);
       }
     } else {
       const users=store.get("users")||{};
@@ -329,10 +330,12 @@ $("#forgot").onclick=async e=>{e.preventDefault();const em=$("#email").value.tri
   const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});say(error?error.message:"If that email has an account, a reset link is on its way. Check your inbox.",!error)};
 $("#guest").onclick=()=>enter("Guest"+Math.floor(100+Math.random()*900));
 
-function enter(name){
+window.updateProfileBadge=()=>{$("#whoName").textContent=window.LudoProfileName||"Player";$("#avatar").textContent=window.LudoProfileAvatar||window.PR?.avatar||"?";};
+function enter(name,avatar){
   store.set("session",{name});
+  window.LudoProfileName=name;window.LudoProfileAvatar=avatar||window.LudoProfileAvatar||window.PR?.avatar||name[0].toUpperCase();
   $("#auth").classList.add("hidden"); $("#home").classList.remove("hidden");
-  $("#whoName").textContent=name; $("#avatar").textContent=name[0].toUpperCase();
+  window.updateProfileBadge();
   $("#hello").textContent="Welcome, "+name;
   window.scrollTo(0,0); render();
 }
@@ -382,7 +385,7 @@ $("#startBtn").onclick=()=>{store.set("setup",state);if(state.mode==="online"){O
 
 /* ---------- Restore session ---------- */
 (async()=>{
-  if(sb){ const {data}=await sb.auth.getSession(); if(data.session && !recoveryActive && mode!=="recover"){ const u=data.session.user; enter(u.user_metadata?.username||u.email.split("@")[0]); return; } }
+  if(sb){ const {data}=await sb.auth.getSession(); if(data.session && !recoveryActive && mode!=="recover"){ const u=data.session.user; enter(u.user_metadata?.username||u.email.split("@")[0],u.user_metadata?.avatar); return; } }
   else { const s=store.get("session"); if(s&&s.name) enter(s.name); }
 })();
 </script>
