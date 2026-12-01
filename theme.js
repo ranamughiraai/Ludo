@@ -2,7 +2,7 @@
 (()=>{
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let st={};try{st=JSON.parse(get("ludo_prefs"))||{}}catch(e){}
-const PR=window.PR={piece:"orb",btheme:"classic",my:0,psize:100,bsize:760,sound:true,vol:60,autosave:true,avatar:"🙂",dmode:"normal",...st};
+const PR=window.PR={piece:"orb",btheme:"classic",my:0,psize:100,bsize:760,sound:true,vol:60,autosave:true,avatar:"🙂",notifications:false,dmode:"normal",...st};
 const commit=()=>{put("ludo_prefs",JSON.stringify(PR));window.applyPrefs&&window.applyPrefs()};
 const THEMES=[["light","#f7f5f1","#c8374b"],["dark","#14121f","#e0b862"],["aurora","#c9b3ff","#ff8fc2"],["sunset","#ffb08a","#c2185b"]];
 const BOARDS=[["classic","Classic"],["slate","Slate"],["cream","Cream"],["mint","Mint"]];
@@ -18,26 +18,62 @@ box.innerHTML=`<div class="czbox"><h2 style="margin-bottom:6px">Customize</h2>
 <h3>Piece shape</h3><div class="seg pieces">${SHAPES.map(([n,l])=>B("piece",n,`<i class="pv" style="--c:#c8374b"></i>${l}`,"ps-"+n)).join("")}</div>
 <h3>Piece size</h3><input type="range" min="70" max="130" data-r="psize">
 <h3>Board size</h3><input type="range" min="440" max="1000" step="20" data-r="bsize">
-<h3>Avatar</h3><div class="seg">${AVATARS.map(a=>B("avatar",a,a)).join("")}</div>
+<h3>Profile name</h3><label class="profile-label">Display name<input id="profileName" type="text" minlength="3" maxlength="16" placeholder="3–16 letters, numbers or underscores"></label><button class="btn" id="saveProfile" type="button">Save profile</button><small id="profileMsg" class="hint" role="status"></small>
+<h3>Avatar</h3><div class="seg avatars">${AVATARS.map(a=>B("avatar",a,a)).join("")}</div>
+<h3>Chat notifications</h3><div class="czrow"><button class="sw" role="switch" data-t="notifications" aria-label="Chat notifications"></button><small>Show a badge in game and desktop alerts when the page is in the background.</small></div><small id="notifStatus" class="hint" role="status"></small>
 <h3>Sound</h3><div class="czrow"><button class="sw" role="switch" data-t="sound" aria-label="Sound"></button><input type="range" min="0" max="100" data-r="vol"></div>
 <h3>Auto-save game</h3><div class="czrow"><button class="sw" role="switch" data-t="autosave" aria-label="Auto-save"></button><small>Resume from the menu with Continue game.</small></div>
 <button class="btn" id="czClose" style="margin-top:22px;width:100%">Done</button></div>`;
 document.body.appendChild(box);
 const open=document.createElement("button");open.id="czOpen";open.className="btn ghost";open.textContent="Customize";document.body.appendChild(open);
+async function saveProfile(){
+  const input=box.querySelector("#profileName"),msg=box.querySelector("#profileMsg"),name=input.value.trim();
+  msg.className="hint";
+  if(!/^[A-Za-z0-9_]{3,16}$/.test(name)){msg.textContent="Use 3–16 letters, numbers or underscores.";return}
+  const oldName=window.LudoProfileName||PR.username||"",oldAvatar=window.LudoProfileAvatar||"🙂";
+  const {data,error}=sb?await sb.auth.getUser():{data:{user:null},error:null};
+  if(error){msg.textContent=error.message;return}
+  if(data.user){
+    const {data:updated,error:authError}=await sb.auth.updateUser({data:{username:name,avatar:PR.avatar}});
+    if(authError){msg.textContent=authError.message;return}
+    const {error:profileError}=await sb.rpc("ludo_update_profile_name",{p_username:name});
+    if(profileError){
+      await sb.auth.updateUser({data:{username:oldName||data.user.email?.split("@")[0]||"Player",avatar:oldAvatar}});
+      msg.textContent=profileError.message.includes("duplicate key")?"That username is already taken.":profileError.message;return
+    }
+    window.LudoAuthUser=updated.user;
+  }
+  PR.username=name;window.LudoProfileName=name;window.LudoProfileAvatar=PR.avatar;
+  commit();if(window.updateProfileBadge)window.updateProfileBadge();
+  if(window.Online?.profileUpdated)await window.Online.profileUpdated(name);
+  msg.className="hint ok";msg.textContent="Profile updated.";paint();
+}
 function paint(){
   box.querySelectorAll("[data-g]").forEach(b=>{const g=b.dataset.g,v=b.dataset.v,cur=g==="theme"?document.documentElement.dataset.theme:PR[g];b.setAttribute("aria-pressed",String(cur)===v)});
   box.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-checked",!!PR[b.dataset.t]));
   box.querySelectorAll("[data-r]").forEach(r=>r.value=PR[r.dataset.r]);
+  const name=box.querySelector("#profileName");if(name)name.value=window.LudoProfileName||PR.username||"";
 }
-box.onclick=e=>{
+box.onclick=async e=>{
   if(e.target===box||e.target.id==="czClose"){box.classList.add("hidden");return}
-  const t=e.target.closest("[data-t]");if(t){PR[t.dataset.t]=!PR[t.dataset.t];commit();paint();return}
+  if(e.target.closest("#saveProfile")){await saveProfile();return}
+  const t=e.target.closest("[data-t]");if(t){
+    const key=t.dataset.t;
+    if(key==="notifications"&&!PR.notifications){
+      const status=box.querySelector("#notifStatus");
+      if(!("Notification" in window)){status.textContent="Desktop notifications are not supported by this browser.";return}
+      const permission=await Notification.requestPermission();
+      PR.notifications=permission==="granted";
+      status.textContent=PR.notifications?"Desktop chat alerts enabled.":permission==="denied"?"Allow notifications in your browser settings to enable desktop alerts.":"Desktop alerts were not enabled.";
+    }else PR[key]=!PR[key];
+    commit();paint();return
+  }
   const b=e.target.closest("[data-g]");if(!b)return;const g=b.dataset.g,v=b.dataset.v;
   if(g==="theme"){document.documentElement.dataset.theme=v;put("theme",v)}else PR[g]=["my"].includes(g)?+v:v;
-  commit();paint();
+  commit();paint();if(g==="avatar"&&window.updateProfileBadge)window.updateProfileBadge();
 };
 box.oninput=e=>{const r=e.target.closest("[data-r]");if(r){PR[r.dataset.r]=+r.value;commit()}};
-open.onclick=()=>{paint();box.classList.remove("hidden")};
+open.onclick=()=>{paint();box.querySelector("#notifStatus").textContent="";box.classList.remove("hidden")};
 document.documentElement.dataset.theme=get("theme")||"light";
 /* dice mode (lives in the game menu) */
 const D=document.getElementById("dmode"),H=document.getElementById("dhint"),DH={normal:"Fair dice.",furious:"Sixes come up much more, and numbers that capture come up less.",builder:"Numbers that capture come up more, and sixes are rarer."};
