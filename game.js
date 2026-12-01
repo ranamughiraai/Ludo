@@ -69,11 +69,15 @@ css.textContent=`
 @media(max-width:480px){.corner b{display:none}.corner .die{width:42px;height:42px;padding:6px}}
 :fullscreen #game{max-width:98vw;padding-top:8px}
 .av{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--c) 22%,var(--panel));border:2px solid var(--c);font-size:18px}
+.game-chat-drawer{position:fixed;right:18px;top:82px;z-index:19;width:min(360px,calc(100vw - 36px));height:min(520px,calc(100vh - 110px));display:flex;flex-direction:column;gap:12px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 18px 55px rgba(0,0,0,.25)}
+.game-chat-drawer header{display:flex;align-items:center;justify-content:space-between}.game-chat-drawer .chat-messages{flex:1;height:auto}
+@media(max-width:480px){.game-chat-drawer{top:auto;bottom:14px;height:min(55vh,420px)}}
 #board.bt-slate{--cell:#252338;--cellb:#3a3752}#board.bt-cream{--cell:#fbf3e4;--cellb:#e9dcc3}#board.bt-mint{--cell:#effaf5;--cellb:#cfe9de}`;
 document.head.appendChild(css);
 const S=document.createElement("section");S.id="game";S.className="hidden";
-S.innerHTML=`<div class="gtop"><button class="btn ghost" id="gBack" style="padding:8px 16px;font-size:14px;font-family:var(--body)">&larr; Menu</button><span>Ludo</span><button class="btn ghost" id="gFs" style="padding:8px 14px;font-size:14px;font-family:var(--body)">Fullscreen</button></div>
+S.innerHTML=`<div class="gtop"><button class="btn ghost" id="gBack" style="padding:8px 16px;font-size:14px;font-family:var(--body)">&larr; Menu</button><span>Ludo</span><span style="display:flex;gap:8px"><button class="btn ghost" id="gChat" hidden style="padding:8px 14px;font-size:14px">Chat</button><button class="btn ghost" id="gFs" style="padding:8px 14px;font-size:14px;font-family:var(--body)">Fullscreen</button></span></div>
 <p class="hint" id="gMsg"></p><div style="text-align:center;margin-bottom:10px"><button class="btn ghost" id="gPair" hidden style="padding:8px 16px;font-size:14px"></button></div><div class="arena" id="arena"><div id="board"></div></div>
+<aside id="gameChatDrawer" class="game-chat-drawer hidden"><header><b>Room chat</b><button id="closeGameChat" class="btn ghost" type="button">Close</button></header><div id="gameChatMessages" class="chat-messages" aria-live="polite"></div><form id="gameChatForm" class="chat-form"><input id="gameChatInput" type="text" maxlength="500" placeholder="Write a message…" autocomplete="off"><button class="btn" type="submit">Send</button></form></aside>
 <div class="gwin hidden" id="gWin"><div><h2 id="gWinT"></h2><button class="btn" id="gAgain">Play again</button><button class="btn ghost" id="gMenu">Menu</button></div></div>`;
 document.body.appendChild(S);
 
@@ -291,8 +295,8 @@ q("#arena").onclick=e=>{
 };
 const menu=()=>{if(G?.online){S.classList.add("hidden");q("#gWin").classList.add("hidden");Online.showLobby();return}G=null;cont();S.classList.add("hidden");q("#gWin").classList.add("hidden");q("#home").classList.remove("hidden")};
 q("#gBack").onclick=menu;q("#gMenu").onclick=menu;q("#gAgain").onclick=()=>G?.online?toast("Create a new online room to play again."):startGame();
-q("#gPair").onclick=()=>{if(G&&!G.over&&!G.syncPending){G.pairMode=!G.pairMode;hl()}};q("#contBtn").onclick=resume;q("#gFs").onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
+q("#gPair").onclick=()=>{if(G&&!G.over&&!G.syncPending){G.pairMode=!G.pairMode;hl()}};q("#gChat").onclick=()=>q("#gameChatDrawer").classList.toggle("hidden");q("#closeGameChat").onclick=()=>q("#gameChatDrawer").classList.add("hidden");q("#contBtn").onclick=resume;q("#gFs").onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
 window.applyOnlineSnapshot=(data,version)=>{if(!G?.online||!data)return;if(version<=G.version)return;const localSeat=G.mySeat,localColor=G.my;G={...data,online:true,mySeat:localSeat,my:localColor,version,syncPending:false};draw();layout();if(G.over){checkWin();return}if(G.seats[G.turn]===G.mySeat){if(G.phase==="busy")setTimeout(()=>{if(G&&G.online&&G.phase==="busy"&&G.seats[G.turn]===G.mySeat)startTurn()},450);else if(G.phase==="move")pick();else if(G.phase==="roll"){hl();setMsg("Your turn. Tap a die to roll.")}}else{hl();setMsg(label(G.seats[G.turn])+" is playing…")}};
-window.showExistingOnlineGame=()=>{if(G?.online){q("#home").classList.add("hidden");document.querySelector("#onlinePanel").classList.add("hidden");S.classList.remove("hidden");layout();hl()}};
+window.showExistingOnlineGame=()=>{if(G?.online){q("#home").classList.add("hidden");document.querySelector("#onlinePanel").classList.add("hidden");q("#gChat").hidden=false;S.classList.remove("hidden");layout();hl()}};
 cont();applyPrefs();window.startGame=startGame;
 })();
