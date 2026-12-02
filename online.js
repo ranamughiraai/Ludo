@@ -7,13 +7,13 @@ const esc=(s)=>String(s??"");
 function closeChannel(){if(channel)sb.removeChannel(channel);channel=null}
 function username(){return user?.user_metadata?.username||user?.email?.split("@")[0]||"Player"}
 async function ensureOnlineUser(){
- if(user?.id)return user;
- if(window.LudoAuthUser?.id){user=window.LudoAuthUser;return user}
- if(!sb)return null;
- const {data,error}=await sb.auth.getSession();
+ if(!sb)throw new Error("Online play is not connected to Supabase.");
+ const {data,error}=await bounded(sb.auth.getSession(),10000,"Login check timed out. Refresh the page and log in again.");
  if(error)throw error;
- if(data.session?.user){user=data.session.user;window.LudoAuthUser=user;startGlobalPresence();return user}
- return null;
+ user=data.session?.user||null;
+ window.LudoAuthUser=user;
+ if(user)startGlobalPresence();
+ return user;
 }
 function bounded(promise,ms,message){
  let timer;
@@ -37,9 +37,9 @@ function startGlobalPresence(){
  globalChannel=sb.channel("apna-ludo-presence",{config:{presence:{key:user.id},broadcast:{self:false}}})
   .on("presence",{event:"sync"},renderOnlinePeople)
   .on("broadcast",{event:"invite"},({payload})=>{if(payload?.to!==user.id)return;pendingInvite=payload;q("#inviteText").textContent=payload.fromName+" invited you to room "+payload.roomCode+".";q("#inviteIncoming").classList.remove("hidden");if("Notification"in window&&Notification.permission==="granted"){const note=new Notification("Apna Ludo game request",{body:payload.fromName+" invited you to play. Room "+payload.roomCode});note.onclick=()=>{window.focus();note.close()}}})
-  .subscribe(status=>{
-   if(status==="SUBSCRIBED"){globalChannel.track({user_id:user.id,username:username(),avatar:user.user_metadata?.avatar||""}).then(({error})=>{if(error&& !panel.classList.contains("hidden"))show(error.message)})}
-   else if(["TIMED_OUT","CHANNEL_ERROR"].includes(status)){window.setOnlinePlayerCount?.(0);if(user&&!panel.classList.contains("hidden"))show("Live player connection failed. Check your mobile data or Wi-Fi and retry.")}
+  .subscribe((status,err)=>{
+   if(status==="SUBSCRIBED"){globalChannel.track({user_id:user.id,username:username(),avatar:user.user_metadata?.avatar||""}).then(result=>{if(result!=="ok"&& !panel.classList.contains("hidden"))show("Could not publish your online status ("+result+").")}).catch(error=>{if(!panel.classList.contains("hidden"))show(error?.message||"Could not publish your online status.")})}
+   else if(["TIMED_OUT","CHANNEL_ERROR"].includes(status)){window.setOnlinePlayerCount?.(0);if(user&&!panel.classList.contains("hidden"))show("Live player connection failed: "+(err?.message||status)+". Check your mobile data or Wi-Fi and retry.")}
   });
 }
 function renderOnlinePeople(){
@@ -48,7 +48,7 @@ function renderOnlinePeople(){
  q("#onlinePeopleCount").textContent=items.length+" online";
  window.setOnlinePlayerCount?.(items.length);
  if(!host)return;host.replaceChildren();
- items.forEach(p=>{const li=document.createElement("li");li.className="online-people-row";const label=document.createElement("span");label.textContent=(p.avatar?p.avatar+" ":"")+p.username;const online=document.createElement("small");online.className="online-presence";online.textContent="Online";li.append(label,online);if(globalChannel){const invite=document.createElement("button");invite.className="btn ghost";invite.type="button";invite.textContent=room?.status==="waiting"?"Invite":"Request";invite.onclick=async()=>{const targetId=p.user_id;invite.disabled=true;invite.textContent="Sending…";try{if(room?.status==="playing"){show("Finish your current game before sending a new request.");return}if(room?.status!=="waiting"){const created=await create();if(!created||room?.status!=="waiting")return}const result=await bounded(globalChannel.send({type:"broadcast",event:"invite",payload:{to:targetId,roomCode:room.code,fromName:username(),fromAvatar:user?.user_metadata?.avatar||""}}),12000,"Request could not be sent. Check the live connection and try again.");if(result.error)throw result.error;show("Game request sent to "+(p.username||"player")+".",true)}catch(error){show(error?.message||"Could not send the game request.")}finally{if(invite.isConnected){invite.disabled=false;invite.textContent=room?.status==="waiting"?"Invite":"Request"}}};li.appendChild(invite)}host.appendChild(li)});
+ items.forEach(p=>{const li=document.createElement("li");li.className="online-people-row";const label=document.createElement("span");label.textContent=(p.avatar?p.avatar+" ":"")+p.username;const online=document.createElement("small");online.className="online-presence";online.textContent="Online";li.append(label,online);if(globalChannel){const invite=document.createElement("button");invite.className="btn ghost";invite.type="button";invite.textContent=room?.status==="waiting"?"Invite":"Request";invite.onclick=async()=>{const targetId=p.user_id;invite.disabled=true;invite.textContent="Sending…";try{if(room?.status==="playing"){show("Finish your current game before sending a new request.");return}if(room?.status!=="waiting"){const created=await create();if(!created||room?.status!=="waiting")return}const result=await bounded(globalChannel.send({type:"broadcast",event:"invite",payload:{to:targetId,roomCode:room.code,fromName:username(),fromAvatar:user?.user_metadata?.avatar||""}}),12000,"Request could not be sent. Check the live connection and try again.");if(result?.error)throw result.error;if(typeof result==="string"&&result!=="ok")throw new Error("Live request channel returned "+result+".");show("Game request sent to "+(p.username||"player")+".",true)}catch(error){show(error?.message||"Could not send the game request.")}finally{if(invite.isConnected){invite.disabled=false;invite.textContent=room?.status==="waiting"?"Invite":"Request"}}};li.appendChild(invite)}host.appendChild(li)});
  if(!items.length){const li=document.createElement("li");li.textContent="No other players online right now.";host.appendChild(li)}
 }
 function open(mode){
