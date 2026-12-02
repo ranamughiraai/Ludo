@@ -20,7 +20,7 @@ box.innerHTML=`<div class="czbox"><h2 style="margin-bottom:6px">Customize</h2>
 <h3>Piece size</h3><input type="range" min="70" max="130" data-r="psize">
 <h3>Board size</h3><input type="range" min="440" max="1000" step="20" data-r="bsize">
 <h3>Profile name</h3><label class="profile-label">Display name<input id="profileName" type="text" minlength="3" maxlength="16" placeholder="3–16 letters, numbers or underscores"></label><button class="btn" id="saveProfile" type="button">Save profile</button><small id="profileMsg" class="hint" role="status"></small>
-<h3>Avatar</h3><div class="seg avatars">${AVATARS.map(a=>B("avatar",a,a)).join("")}</div>
+<h3>Avatar</h3><div class="seg avatars">${AVATARS.map(a=>B("avatar",a,a)).join("")}</div><label class="profile-label" style="margin-top:10px">Or upload a profile picture<input id="avatarUpload" type="file" accept="image/png,image/jpeg,image/webp"></label><small class="hint">Image is cropped to a small square before saving.</small>
 <h3>Chat notifications</h3><div class="czrow"><button class="sw" role="switch" data-t="notifications" aria-label="Chat notifications"></button><small>Show a badge in game and desktop alerts when the page is in the background.</small></div><small id="notifStatus" class="hint" role="status"></small>
 <h3>Sound</h3><div class="czrow"><button class="sw" role="switch" data-t="sound" aria-label="Sound"></button><input type="range" min="0" max="100" data-r="vol"></div><label>Sound style<select id="soundPack"><option value="classic">Classic</option><option value="soft">Soft</option><option value="arcade">Arcade</option></select></label><h4>Effect controls</h4><div class="czrow"><button class="sw" role="switch" data-t="soundDice" aria-label="Dice sounds"></button><small>Dice rolls</small></div><div class="czrow"><button class="sw" role="switch" data-t="soundMove" aria-label="Movement sounds"></button><small>Piece movement</small></div><div class="czrow"><button class="sw" role="switch" data-t="soundCapture" aria-label="Capture sounds"></button><small>Captures and reactions</small></div><div class="czrow"><button class="sw" role="switch" data-t="soundCelebration" aria-label="Celebration sounds"></button><small>Bonuses, home and wins</small></div>
 <h3>Auto-save game</h3><div class="czrow"><button class="sw" role="switch" data-t="autosave" aria-label="Auto-save"></button><small>Resume from the menu with Continue game.</small></div>
@@ -75,7 +75,20 @@ box.onclick=async e=>{
   commit();paint();if(g==="avatar"){window.LudoProfileAvatar=PR.avatar;if(window.updateProfileBadge)window.updateProfileBadge()}
 };
 box.oninput=e=>{const r=e.target.closest("[data-r]");if(r){PR[r.dataset.r]=+r.value;commit()}};
-box.onchange=e=>{if(e.target.id==="soundPack"){PR.soundPack=e.target.value;commit()}};
+box.onchange=async e=>{
+  if(e.target.id==="soundPack"){PR.soundPack=e.target.value;commit();return}
+  if(e.target.id==="avatarUpload"){
+    const file=e.target.files?.[0];if(!file)return;
+    if(!/^image\/(png|jpeg|webp)$/.test(file.type)){e.target.value="";return}
+    try{
+      const bitmap=await createImageBitmap(file),side=Math.min(bitmap.width,bitmap.height),sx=(bitmap.width-side)/2,sy=(bitmap.height-side)/2,canvas=document.createElement("canvas");canvas.width=160;canvas.height=160;
+      canvas.getContext("2d").drawImage(bitmap,sx,sy,side,side,0,0,160,160);bitmap.close();
+      PR.avatar=canvas.toDataURL("image/jpeg",.82);window.LudoProfileAvatar=PR.avatar;commit();if(window.updateProfileBadge)window.updateProfileBadge();
+      const msg=box.querySelector("#profileMsg");msg.className="hint ok";msg.textContent="Picture selected. Save profile to sync it to your account.";
+      e.target.value="";
+    }catch(err){const msg=box.querySelector("#profileMsg");msg.textContent="Could not read that image. Try a PNG, JPG or WebP file."}
+  }
+};
 open.onclick=()=>{paint();box.querySelector("#notifStatus").textContent="";box.classList.remove("hidden")};
 document.documentElement.dataset.theme=get("theme")||"light";
 /* dice mode (lives in the game menu) */
