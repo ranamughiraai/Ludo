@@ -32,11 +32,15 @@ function renderOnlinePeople(){
  if(!items.length){const li=document.createElement("li");li.textContent="No other players online right now.";host.appendChild(li)}
 }
 function open(mode){
- if(mode)state.mode=mode;renderSetup();if(!sb){show("Online play needs your Supabase connection.");togglePanel(true);return}
- sb.auth.getUser().then(({data,error})=>{if(error||!data.user){togglePanel(true);show("Please log in to create or join an online room.");return}
- user=data.user;togglePanel(true);show("");startGlobalPresence();const saved=localStorage.getItem("ludo_room_id");
- if(saved)restore(saved,true);else{q("#onlineResumeChoice").classList.add("hidden");q("#onlineLobby").classList.add("hidden");q("#createJoin").classList.remove("hidden")}
- });
+ if(mode)state.mode=mode;renderSetup();togglePanel(true);
+ q("#onlineLobby").classList.add("hidden");q("#onlineResumeChoice").classList.add("hidden");q("#createJoin").classList.remove("hidden");
+ q("#savedRoomBtn").classList.add("hidden");show("Connecting to online play…");
+ if(!sb){show("Online play needs your Supabase connection.");return}
+ const saved=localStorage.getItem("ludo_room_id");
+ sb.auth.getUser().then(({data,error})=>{
+  if(error)throw error;if(!data.user){show("Please log in to create or join an online room.");return}
+  user=data.user;startGlobalPresence();q("#savedRoomBtn").classList.toggle("hidden",!saved);show("");
+ }).catch(error=>show(error?.message||"Could not connect. Check your connection and try again."));
 }
 async function create(){
   if(!user){show("Log in first.");return}
@@ -57,8 +61,13 @@ async function join(){
   await setRoom(data.room_id,data.seat);
 }
 async function restore(id,prompt=false){
+  show("Reconnecting to saved room…");
   const {data,error}=await sb.from("ludo_rooms").select("id").eq("id",id).maybeSingle();
-  if(!error&&data){const p=await sb.from("ludo_room_players").select("seat").eq("room_id",id).eq("user_id",user.id).maybeSingle();if(p.data)await setRoom(id,p.data.seat,prompt)}
+  if(error){show(error.message);return}
+  if(!data){show("Saved room was not found. Create or join a room.");return}
+  const p=await sb.from("ludo_room_players").select("seat").eq("room_id",id).eq("user_id",user.id).maybeSingle();
+  if(p.error){show(p.error.message);return}
+  if(p.data)await setRoom(id,p.data.seat,prompt);else show("You are no longer seated in that room. Create or join a room.");
 }
 async function setRoom(id,mySeat,promptResume=false){
   closeChannel();seat=+mySeat;localStorage.setItem("ludo_room_id",id);
@@ -212,6 +221,7 @@ async function profileUpdated(name){
 window.markChatRead=markChatRead;
 q("#onlineClose").onclick=()=>{if(room?.status==="playing"){if(window.showExistingOnlineGame)window.showExistingOnlineGame();return}closeChannel();togglePanel(false);q("#onlineLobby").classList.add("hidden");q("#createJoin").classList.remove("hidden");q("#home").classList.remove("hidden")};
 q("#createRoomBtn").onclick=create;q("#joinRoomBtn").onclick=join;q("#readyBtn").onclick=toggleReady;
+q("#savedRoomBtn").onclick=()=>{const saved=localStorage.getItem("ludo_room_id");if(saved)restore(saved,true)};
 q("#newOnlineBtn").onclick=()=>{closeChannel();room=null;players=[];seat=null;version=0;started=false;q("#onlineResumeChoice").classList.add("hidden");q("#createJoin").classList.remove("hidden");renderSetup();show("Your previous match stays saved. Create a new room to start fresh.",true)};
 q("#acceptInvite").onclick=()=>{if(!pendingInvite)return;const code=pendingInvite.roomCode;pendingInvite=null;q("#inviteIncoming").classList.add("hidden");q("#joinCode").value=code;join()};q("#declineInvite").onclick=()=>{pendingInvite=null;q("#inviteIncoming").classList.add("hidden")};
 q("#startOnlineBtn").onclick=startRoom;q("#leaveRoomBtn").onclick=leaveRoom;
