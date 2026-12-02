@@ -12,6 +12,7 @@ function isTeam(){return !!room?.is_team}
 function currentSeats(){return room?.player_limit===2?[0,2]:room?.player_limit===3?[0,1,2]:[0,1,2,3]}
 function togglePanel(on){panel.classList.toggle("hidden",!on);q("#home").classList.toggle("hidden",on);q("#game").classList.add("hidden");q("#czOpen")?.classList.toggle("hidden",on);if(q("#gChat"))q("#gChat").hidden=on||!room||room.status!=="playing"}
 function renderSetup(){
+ window.renderOnlineSetup?.();
  const team=state.mode==="online-team";
  const format=team?"2 vs 2 teams":"Free for all · "+state.players+" players";
  const dice=state.rules.double?"two dice per turn":"one die per turn";
