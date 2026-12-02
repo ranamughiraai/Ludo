@@ -218,7 +218,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
     <p class="msg" id="onlineNotice" role="status"></p>
     <div id="createJoin" class="online-create">
       <button id="savedRoomBtn" class="btn ghost hidden" type="button">Reconnect to saved room</button>
-      <div class="online-option online-create-room"><h3>Create a room</h3><p>Choose your game settings before creating it.</p>
+      <div class="online-option online-create-room" id="onlineCreateRoomCard"><h3>Create a room</h3><p>Choose your game settings before creating it.</p>
         <div class="online-room-settings">
           <div class="online-setting"><b>Game format</b><div class="seg" id="onlineFormat"><button type="button" data-format="online">Free for all</button><button type="button" data-format="online-team">2 vs 2 teams</button></div></div>
           <div class="online-setting"><b>Players</b><div class="seg" id="onlinePlayers"><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button></div></div>
@@ -230,7 +230,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
       </div>
       <div class="online-side-stack">
             <div class="online-option" id="onlinePeopleBox"><h3>Players online <span id="onlinePeopleCount" class="hint"></span></h3><ul id="onlinePeople" class="room-players"></ul></div>
-        <div class="online-option"><h3>Join a room</h3><p>Enter the six-character code from your friend.</p>
+        <div class="online-option" id="onlineJoinRoomCard"><h3>Join a room</h3><p>Enter the six-character code from your friend.</p>
           <label>Room code<input id="joinCode" type="text" inputmode="text" maxlength="6" placeholder="A1B2C3" autocomplete="off"></label>
           <button id="joinRoomBtn" class="btn" type="button">Join room</button></div>
       </div>
@@ -270,6 +270,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
 .invite-popover{position:fixed;top:82px;right:18px;z-index:20000;width:min(390px,calc(100vw - 36px));background:var(--bg);color:var(--text);border:1px solid var(--line);box-shadow:0 22px 70px rgba(0,0,0,.34);opacity:1}@media(max-width:520px){.invite-popover{top:72px;right:12px;width:calc(100vw - 24px)}}
 .online-room-settings{display:grid;gap:13px;margin:6px 0}.online-setting{display:grid;gap:7px}.online-setting>b{font-size:13px;color:var(--text)}.online-setting .seg{margin:0;gap:6px}.online-setting .seg button{padding:8px 10px;font-size:12px;flex:1}.online-setting .seg button:disabled{opacity:.42;cursor:not-allowed}.online-rules-setting .rule{padding:9px 10px}.online-rules-setting .rule small{font-size:11px}.online-rules-setting .sw{flex:0 0 42px}
 .online-create{grid-template-columns:minmax(0,1.55fr) minmax(265px,.9fr);align-items:start}.online-create>#savedRoomBtn{grid-column:1/-1;justify-self:start;width:auto;min-height:0;padding:7px 11px;font-size:12px}.online-side-stack{display:grid;gap:14px;align-content:start;min-width:0}.online-side-stack #onlinePeopleBox{min-height:180px;max-height:320px;overflow:hidden}.online-side-stack #onlinePeople{max-height:220px;overflow:auto}@media(max-width:680px){.online-create{grid-template-columns:1fr}.online-side-stack{grid-row:auto}}
+.online-create.invite-join-only{grid-template-columns:1fr}.online-create.invite-join-only .online-side-stack{max-width:560px;width:100%}
 </style>
 
 
@@ -283,7 +284,12 @@ const SUPABASE_ANON_KEY = "sb_publishable_xtHdB3RTdk53Q6v2OIahgg_gtbb-8lo";
 /* If left empty, the app runs in local demo mode (accounts stored in this browser only). */
 
 const $ = s => document.querySelector(s);
-const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}) : null;
+const authStorage={
+  getItem(key){try{const v=localStorage.getItem(key);if(v)return v}catch(e){}try{return sessionStorage.getItem(key)}catch(e){return null}},
+  setItem(key,value){try{localStorage.setItem(key,value)}catch(e){}try{sessionStorage.setItem(key,value)}catch(e){}},
+  removeItem(key){try{localStorage.removeItem(key)}catch(e){}try{sessionStorage.removeItem(key)}catch(e){}}
+};
+const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:authStorage}}) : null;
 const store = { get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
 
 /* ---------- Dice on hero ---------- */
