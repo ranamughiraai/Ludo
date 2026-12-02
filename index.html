@@ -160,10 +160,11 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
       <span class="dot"><i></i></span><b>Play the computer</b><span>Solo game against bots.</span></button>
     <button class="mode" style="--c:var(--jade)" data-mode="online" aria-pressed="false">
       <span class="dot"><i></i><i></i></span><b>Play online</b><span>Create a room and share the code.</span></button>
-    <button class="mode" style="--c:var(--red)" data-mode="online-team" aria-pressed="false">
-      <span class="dot"><i></i><i></i><i style="background:var(--amber)"></i><i style="background:var(--amber)"></i></span><b>Play online 2 vs 2</b><span>Pair with a partner and invite the other team.</span></button>
+    
   </div>
 
+  <div id="gameSetup" class="hidden">
+  <section id="onlineFormatHome" class="hidden"><h2 class="sub">Online format</h2><div class="seg"><button type="button" data-home-format="free" aria-pressed="true">Free for all</button><button type="button" data-home-format="team" aria-pressed="false">2 vs 2 teams</button></div></section>
   <h2 class="sub">Players</h2>
   <div class="seg" id="players">
     <button data-n="2" aria-pressed="false">2</button>
@@ -184,6 +185,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
     <span class="hint" id="summary"></span>
     <span style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="contBtn" hidden>Continue game</button><button class="btn" id="startBtn">Start game</button></span>
   </div>
+</div>
 </main>
 
 
@@ -193,10 +195,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
     <p class="msg" id="onlineNotice" role="status"></p>
     <div id="createJoin" class="online-create">
       <div class="online-option"><h3>Create a room</h3><p>Choose a room setup, then share its code.</p>
-        <div class="online-setup">
-        <input id="onlineTeam" type="checkbox" hidden><h3>Room format</h3><div class="seg online-format"><button type="button" data-format="free" aria-pressed="true">Free for all</button><button type="button" data-format="team" aria-pressed="false">2 vs 2 teams</button></div>
-        <label id="onlinePlayerWrap">Players<select id="onlinePlayerCount"><option value="2">2 players</option><option value="3">3 players</option><option value="4" selected>4 players</option></select></label>
-        <h3>Dice and rules</h3><div id="onlineRuleOptions" class="online-rule-options"></div><button id="createRoomBtn" class="btn" type="button">Create room</button></div>
+        <div class="online-setup"><p id="onlineSetupSummary" class="hint"></p><button id="createRoomBtn" class="btn" type="button">Create room</button></div>
       <div class="online-option"><h3>Join a room</h3><p>Enter the six-character code from your friend.</p>
         <label>Room code<input id="joinCode" type="text" inputmode="text" maxlength="6" placeholder="A1B2C3" autocomplete="off"></label>
         <button id="joinRoomBtn" class="btn" type="button">Join room</button></div>
@@ -364,9 +363,14 @@ const RULES=[
   {id:"pair",    name:"Move stacks together",    desc:"A stack can move as a pair on an even roll, using half the roll. Single moves stay available.", on:false},
   {id:"partner", name:"Partner pieces are safe", desc:"In team games you land beside a partner instead of capturing. Finished players move their partner’s pieces.", on:true, teamOnly:true}
 ];
-const state={mode:"bot",players:4,rules:Object.fromEntries(RULES.map(r=>[r.id,r.on]))};
+const state={mode:null,players:4,rules:Object.fromEntries(RULES.map(r=>[r.id,r.on]))};
 
-function render(){document.querySelectorAll("#dcount button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.n==="2")===!!state.rules.double));
+function render(){
+  $("#gameSetup").classList.toggle("hidden",!state.mode);
+  const online=state.mode==="online"||state.mode==="online-team";
+  $("#onlineFormatHome").classList.toggle("hidden",!online);
+  document.querySelectorAll("[data-home-format]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.homeFormat==="team")=== (state.mode==="online-team"))));
+  document.querySelectorAll("#dcount button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.n==="2")===!!state.rules.double));
   document.querySelectorAll(".mode").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===state.mode));
   const team=state.mode==="team"||state.mode==="online-team";
   if(team) state.players=4;
@@ -384,10 +388,11 @@ function render(){document.querySelectorAll("#dcount button").forEach(b=>b.setAt
   $("#summary").textContent=`${state.players} players, ${label}, ${dice}`;
 }
 $("#dcount").onclick=e=>{const b=e.target.closest("button");if(b){state.rules.double=b.dataset.n==="2";render()}};
-$("#modes").onclick=e=>{const b=e.target.closest(".mode"); if(b){state.mode=b.dataset.mode;render();if(state.mode==="online"||state.mode==="online-team")Online.open(state.mode);}};
+$("#modes").onclick=e=>{const b=e.target.closest(".mode");if(b){state.mode=b.dataset.mode;render()}};
+$("#onlineFormatHome").onclick=e=>{const b=e.target.closest("[data-home-format]");if(b){state.mode=b.dataset.homeFormat==="team"?"online-team":"online";render()}};
 $("#players").onclick=e=>{const b=e.target.closest("button"); if(b&&!b.disabled){state.players=+b.dataset.n; render();}};
 $("#rules").onclick=e=>{const b=e.target.closest(".sw"); if(b&&!b.disabled){state.rules[b.dataset.id]=!state.rules[b.dataset.id]; render();}};
-$("#startBtn").onclick=()=>{store.set("setup",state);if(state.mode==="online"||state.mode==="online-team"){Online.open(state.mode);return;}startGame();};
+$("#startBtn").onclick=()=>{if(!state.mode)return;store.set("setup",state);if(state.mode==="online"||state.mode==="online-team"){Online.open(state.mode);return;}startGame();};
 
 /* ---------- Restore session ---------- */
 (async()=>{
