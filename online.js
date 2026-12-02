@@ -236,5 +236,12 @@ q("#joinCode").addEventListener("input",e=>{e.target.value=e.target.value.toUppe
 q("#returnOnlineGame").onclick=()=>{if(window.showExistingOnlineGame)window.showExistingOnlineGame()};
 
 window.Online={open,localSeat,isTeam,currentSeats,playerName,publishGameState,profileUpdated,broadcastAnimation:frame=>channel?channel.send({type:"broadcast",event:"game_animation",payload:frame}):Promise.resolve(),showLobby:()=>togglePanel(true),room:()=>room,seat:localSeat};
+sb?.auth.onAuthStateChange((event,session)=>{
+ if(session?.user){setTimeout(()=>{user=session.user;startGlobalPresence()},0)}
+ else if(event==="SIGNED_OUT"){
+  user=null;const old=globalChannel;globalChannel=null;window.setOnlinePlayerCount?.(0);
+  if(old)sb.removeChannel(old);
+ }
+});
 sb?.auth.getUser().then(({data})=>{if(data?.user){user=data.user;startGlobalPresence()}});
 })();
