@@ -194,7 +194,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
     <div id="createJoin" class="online-create">
       <div class="online-option"><h3>Create a room</h3><p>Choose a room setup, then share its code.</p>
         <div class="online-setup">
-        <h3>Room format</h3><div class="seg online-format"><button type="button" data-format="free" aria-pressed="true">Free for all</button><button type="button" data-format="team" aria-pressed="false">2 vs 2 teams</button></div>
+        <input id="onlineTeam" type="checkbox" hidden><h3>Room format</h3><div class="seg online-format"><button type="button" data-format="free" aria-pressed="true">Free for all</button><button type="button" data-format="team" aria-pressed="false">2 vs 2 teams</button></div>
         <label id="onlinePlayerWrap">Players<select id="onlinePlayerCount"><option value="2">2 players</option><option value="3">3 players</option><option value="4" selected>4 players</option></select></label>
         <h3>Dice and rules</h3><div id="onlineRuleOptions" class="online-rule-options"></div><button id="createRoomBtn" class="btn" type="button">Create room</button></div>
       <div class="online-option"><h3>Join a room</h3><p>Enter the six-character code from your friend.</p>
