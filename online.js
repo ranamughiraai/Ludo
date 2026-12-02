@@ -209,7 +209,7 @@ q("#createRoomBtn").onclick=create;q("#joinRoomBtn").onclick=join;q("#readyBtn")
 document.querySelectorAll("[data-format]").forEach(b=>b.onclick=()=>{state.mode=b.dataset.format==="team"?"online-team":"online";renderSetup()});
 q("#onlinePlayerCount").onchange=e=>{state.players=+e.target.value};
 q("#onlineRuleOptions").onclick=e=>{const b=e.target.closest("[data-online-rule]");if(!b)return;const id=b.dataset.onlineRule;state.rules[id]=!state.rules[id];b.setAttribute("aria-checked",String(state.rules[id]))};
-q("#newOnlineBtn").onclick=()=>{closeChannel();room=null;players=[];seat=null;version=0;started=false;localStorage.removeItem("ludo_room_id");q("#onlineResumeChoice").classList.add("hidden");q("#createJoin").classList.remove("hidden");q("#onlineTeam").disabled=false;renderSetup();show("Your previous match stays saved. Create a new room to start fresh.",true)};
+q("#newOnlineBtn").onclick=()=>{closeChannel();room=null;players=[];seat=null;version=0;started=false;q("#onlineResumeChoice").classList.add("hidden");q("#createJoin").classList.remove("hidden");q("#onlineTeam").disabled=false;renderSetup();show("Your previous match stays saved. Create a new room to start fresh.",true)};
 q("#acceptInvite").onclick=()=>{if(!pendingInvite)return;const code=pendingInvite.roomCode;pendingInvite=null;q("#inviteIncoming").classList.add("hidden");q("#joinCode").value=code;join()};q("#declineInvite").onclick=()=>{pendingInvite=null;q("#inviteIncoming").classList.add("hidden")};
 q("#startOnlineBtn").onclick=startRoom;q("#leaveRoomBtn").onclick=leaveRoom;
 q("#copyCode").onclick=async()=>{try{await navigator.clipboard.writeText(room.code);show("Room code copied.",true)}catch(e){show("Room code: "+room.code)}};
