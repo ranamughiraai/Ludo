@@ -5,6 +5,7 @@
         android:label="Ludo"
         android:icon="@mipmap/ludo_launcher"
         android:roundIcon="@mipmap/ludo_launcher"
+        android:roundIcon="@mipmap/ludo_launcher"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
         <activity
