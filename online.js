@@ -107,7 +107,7 @@ function renderPlayers(){
   q("#readyBtn").textContent=players.find(p=>p.user_id===user?.id)?.is_ready?"Not ready":"Ready";
   q("#readyBtn").disabled=room?.status!=="waiting";
   q("#startOnlineBtn").hidden=!host||room?.status!=="waiting";
-  q("#startOnlineBtn").disabled=players.length!==room?.player_limit||players.some(p=>!p.is_ready);
+  q("#startOnlineBtn").disabled=false;
   q("#returnOnlineGame").hidden=room?.status!=="playing"||!started;
   q("#leaveRoomBtn").textContent=room?.status==="playing"?"Disconnect":"Leave room";renderOnlinePeople();
 }
@@ -127,9 +127,14 @@ async function toggleReady(){
   if(error)show(error.message);
 }
 async function startRoom(){
-  const {error}=await sb.rpc("ludo_start_room",{p_room_id:room.id});
-  if(error){show(error.message);return}
-  await refreshRoom();enterGame();
+  if(!room||room.status!=="waiting"){show("This room is not waiting to start.");return}
+  if(players.length!==room.player_limit){show("Waiting for players · "+players.length+"/"+room.player_limit+" joined.");return}
+  if(players.some(p=>!p.is_ready)){show("Everyone must tap Ready before the host starts.");return}
+  const button=q("#startOnlineBtn");button.disabled=true;show("Starting game…");
+  try{const {error}=await sb.rpc("ludo_start_room",{p_room_id:room.id});if(error){show(error.message);return}
+    await refreshRoom();if(room?.status==="playing")enterGame();
+  }catch(error){show(error?.message||"Could not start the game. Reconnect and try again.")}
+  finally{button.disabled=false}
 }
 async function leaveRoom(){
   if(room?.status==="playing"){closeChannel();started=false;room=null;players=[];seat=null;version=0;q("#onlineLobby").classList.add("hidden");q("#onlineResumeChoice").classList.add("hidden");q("#createJoin").classList.remove("hidden");togglePanel(false);q("#home").classList.remove("hidden");show("Disconnected safely. Your seat is saved; open Online to reconnect.",true);return}
