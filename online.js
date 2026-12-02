@@ -80,7 +80,8 @@ async function setRoom(id,mySeat,promptResume=false){
     .on("postgres_changes",{event:"*",schema:"public",table:"ludo_rooms",filter:"id=eq."+id},()=>refreshRoom())
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"ludo_room_messages",filter:"room_id=eq."+id},payload=>appendMessage(payload.new,true))
     .on("postgres_changes",{event:"*",schema:"public",table:"ludo_room_state",filter:"room_id=eq."+id},payload=>receiveState(payload.new))
-    .on("presence",{event:"sync"},()=>renderPlayers());
+    .on("presence",{event:"sync"},()=>renderPlayers())
+    .on("broadcast",{event:"game_animation"},({payload})=>{if(!payload)return;if(payload.kind==="roll"){if(window.playRemoteRoll)window.playRemoteRoll(payload.seat)}else if(window.applyRemoteAnimation)window.applyRemoteAnimation(payload)});
   channel.subscribe(async status=>{if(status==="SUBSCRIBED"){await channel.track({user_id:user.id,seat,username:username()});await loadMessages();}});
   renderRoom();renderOnlinePeople();
   if(room.status==="playing"){
@@ -230,6 +231,6 @@ q("#chatForm").addEventListener("submit",sendMessage);q("#gameChatForm").addEven
 q("#joinCode").addEventListener("input",e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-F0-9]/g,"").slice(0,6)});
 q("#returnOnlineGame").onclick=()=>{if(window.showExistingOnlineGame)window.showExistingOnlineGame()};
 
-window.Online={open,localSeat,isTeam,currentSeats,playerName,publishGameState,profileUpdated,showLobby:()=>togglePanel(true),room:()=>room,seat:localSeat};
+window.Online={open,localSeat,isTeam,currentSeats,playerName,publishGameState,profileUpdated,broadcastAnimation:frame=>channel?channel.send({type:"broadcast",event:"game_animation",payload:frame}):Promise.resolve(),showLobby:()=>togglePanel(true),room:()=>room,seat:localSeat};
 sb?.auth.getUser().then(({data})=>{if(data?.user){user=data.user;startGlobalPresence()}});
 })();
