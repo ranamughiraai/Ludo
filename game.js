@@ -182,7 +182,7 @@ function startGame(){
   G={online,mySeat:online?Online.localSeat():0,humanSeats:humans,version:0,syncPending:false,seats,team,rules:{...st.rules,dmode:st.dmode||"normal"},p:[0,1,2,3].map(()=>[-1,-1,-1,-1]),
      k:[0,1,2,3].map(()=>[0,0,0,0].map(()=>false)),killed:[false,false,false,false],last:[],stats:[0,1,2,3].map(()=>({k:0,d:0})),turn:0,dice:[],used:[],sel:0,phase:"busy",bonus:false,lock:null,over:false,pairMode:false};
   q("#home").classList.add("hidden");q("#czOpen")?.classList.add("hidden");S.classList.remove("hidden");q("#gWin").classList.add("hidden");
-  G.my=P().my||0;setColors(G.online?G.mySeat:G.my);window.scrollTo(0,0);draw();applyPrefs();layout();startTurn();
+  G.my=P().my||0;setColors(G.online?0:G.my);window.scrollTo(0,0);draw();applyPrefs();layout();startTurn();
 }
 function startTurn(){
   const g=G,seat=G.seats[G.turn];G.dice=[];G.used=[];G.sel=0;G.phase="busy";G.pairMode=false;save();hl();
