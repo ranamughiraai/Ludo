@@ -172,6 +172,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
     <button data-n="3" aria-pressed="false">3</button>
     <button data-n="4" aria-pressed="true">4</button>
   </div>
+  <section id="localRoster" class="hidden"><h2 class="sub">Local players and bots</h2><label>Human players<select id="humanCount"></select></label><p id="botCountSummary" class="hint" style="margin:8px 0 24px"></p></section>
 
   <h2 class="sub">Dice per turn</h2>
   <div class="seg" id="dcount"><button data-n="1" aria-pressed="false">One die</button><button data-n="2" aria-pressed="true">Two dice</button></div>
@@ -366,7 +367,7 @@ const RULES=[
   {id:"pair",    name:"Move stacks together",    desc:"A stack can move as a pair on an even roll, using half the roll. Single moves stay available.", on:false},
   {id:"partner", name:"Partner pieces are safe", desc:"In team games you land beside a partner instead of capturing. Finished players move their partner’s pieces.", on:true, teamOnly:true}
 ];
-const state={mode:null,players:4,rules:Object.fromEntries(RULES.map(r=>[r.id,r.on]))};
+const state={mode:null,players:4,humans:1,rules:Object.fromEntries(RULES.map(r=>[r.id,r.on]))};
 
 function render(){
   $("#gameSetup").classList.toggle("hidden",!state.mode);
@@ -380,6 +381,10 @@ function render(){
   document.querySelectorAll(".mode").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===(state.mode==="online-team"?"online":state.mode)));
   const team=state.mode==="team"||state.mode==="online-team";
   if(team) state.players=4;
+  const local=state.mode==="bot"||state.mode==="team";$("#localRoster").classList.toggle("hidden",!local);
+  const humanSelect=$("#humanCount");state.humans=Math.max(1,Math.min(state.humans||1,state.players));
+  humanSelect.innerHTML=Array.from({length:state.players},(_,i)=>`<option value="${i+1}">${i+1} human${i?"s":""}</option>`).join("");humanSelect.value=String(state.humans);
+  $("#botCountSummary").textContent=state.humans+" human"+(state.humans===1?"":"s")+" · "+(state.players-state.humans)+" bot"+(state.players-state.humans===1?"":"s");
   document.querySelectorAll("#players button").forEach(b=>{
     b.setAttribute("aria-pressed",+b.dataset.n===state.players);
     b.disabled = team && b.dataset.n!=="4";
@@ -397,7 +402,8 @@ $("#dcount").onclick=e=>{const b=e.target.closest("button");if(b){state.rules.do
 $("#dmode").onclick=e=>{const b=e.target.closest("[data-d]");if(b){state.dmode=b.dataset.d;render()}};
 $("#modes").onclick=e=>{const b=e.target.closest(".mode");if(b){state.mode=b.dataset.mode;render()}};
 $("#onlineFormatHome").onclick=e=>{const b=e.target.closest("[data-home-format]");if(b){state.mode=b.dataset.homeFormat==="team"?"online-team":"online";render()}};
-$("#players").onclick=e=>{const b=e.target.closest("button"); if(b&&!b.disabled){state.players=+b.dataset.n; render();}};
+$("#players").onclick=e=>{const b=e.target.closest("button");if(b&&!b.disabled){state.players=+b.dataset.n;state.humans=Math.min(state.humans,state.players);render()}};
+$("#humanCount").onchange=e=>{state.humans=+e.target.value;render()};
 $("#rules").onclick=e=>{const b=e.target.closest(".sw"); if(b&&!b.disabled){state.rules[b.dataset.id]=!state.rules[b.dataset.id]; render();}};
 $("#startBtn").onclick=()=>{if(!state.mode)return;store.set("setup",state);if(state.mode==="online"||state.mode==="online-team"){Online.open(state.mode);return;}startGame();};
 
