@@ -106,7 +106,7 @@ function one(o,i,d){
   return{o,i,t,loop,cap:enemyAt(o,t,loop,false)};
 }
 function moves(seat,d){
-  const out=[],owners=G.team&&done(seat)?[(seat+2)%4]:[seat];
+  const out=[],owners=G.team&&done(seat)&&!G.online?[(seat+2)%4]:[seat];
   for(const o of owners){const P=G.p[o],ok=i=>G.lock!==o+"-"+i;
     P.forEach((p,i)=>{if(!ok(i))return;const m=one(o,i,d);if(m)out.push(m)});
     if(G.rules.pair&&d%2===0)for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){
@@ -296,6 +296,7 @@ q("#arena").onclick=e=>{
   if(!G||G.over||G.syncPending)return;
   const dd=e.target.closest(".die");
   const seat=activeSeat();
+  if(G.online&&seat!==G.mySeat)return;
   if(dd){if(+dd.dataset.s!==seat||!isHumanSeat(seat))return;const k=+dd.dataset.k;if(G.phase==="roll")return roll();
     if(G.phase==="move"&&availDice(seat).includes(k)){G.sel=k;hl()}return}
       const t=e.target.closest(".pc.can");if(!t||G.phase!=="move"||!isHumanSeat(seat))return;
