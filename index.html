@@ -83,7 +83,12 @@ input:focus{border-color:var(--gold);outline:none;background:#fff;box-shadow:0 0
 .avatar{width:42px;height:42px;border-radius:50%;background:var(--tabs);border:1px solid var(--line);display:grid;place-items:center;font-weight:700;color:var(--text);overflow:hidden;font-size:22px}.avatar img{width:100%;height:100%;object-fit:cover}
 .profile-menu-wrap{position:relative}.profile-menu-trigger{display:flex;align-items:center;gap:7px;padding:4px 8px 4px 4px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--text);cursor:pointer;box-shadow:var(--shadow);transition:transform .2s,border-color .2s}.profile-menu-trigger:hover{transform:translateY(-1px);border-color:var(--gold)}.profile-chevron{font-size:16px;padding-right:3px}
 .profile-menu{position:absolute;right:0;top:calc(100% + 10px);z-index:90;width:min(270px,calc(100vw - 32px));padding:9px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:var(--shadow);backdrop-filter:blur(18px);animation:rise .18s ease-out}.profile-menu-user{padding:10px 12px 13px;border-bottom:1px solid var(--line);margin-bottom:6px}.profile-menu-user strong,.profile-menu-user small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.profile-menu-user strong{color:var(--text);font-size:15px}.profile-menu-user small{color:var(--muted);font-size:12px;margin-top:2px}.profile-menu>button{width:100%;padding:10px 12px;border:0;border-radius:11px;background:transparent;color:var(--text);text-align:left;cursor:pointer;font:600 14px var(--body)}.profile-menu>button:hover{background:var(--tabs)}
-@media(max-width:520px){.profile-menu-trigger .avatar{width:38px;height:38px}.profile-menu{right:0}}
+@media(max-width:520px){.profile-menu-trigger .avatar{width:38px;height:38px}.profile-menu{right:0}}.top{position:relative;z-index:1200}
+.home-actions{display:flex;align-items:center;gap:10px}
+.online-count-button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:8px 12px;background:var(--panel);color:var(--text);font:600 12px var(--body);cursor:pointer;white-space:nowrap;box-shadow:var(--shadow);transition:transform .2s,border-color .2s}.online-count-button:hover{transform:translateY(-1px);border-color:var(--gold)}.online-count-button b{min-width:20px;color:var(--jade);font-size:13px}.online-pulse{width:8px;height:8px;border-radius:50%;background:var(--jade);box-shadow:0 0 0 3px color-mix(in srgb,var(--jade) 18%,transparent)}
+.profile-menu-wrap{z-index:1201}
+.profile-menu{z-index:1202;top:calc(100% + 10px);bottom:auto;background:var(--bg);backdrop-filter:none;opacity:1}
+@media(max-width:520px){.home-actions{gap:7px}.online-count-button{gap:6px;padding:8px 10px;font-size:11px}.online-count-button b{min-width:16px}}
 h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);letter-spacing:-.02em;line-height:1.05;margin-bottom:20px}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:38px}
 .mode{text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:22px;padding:22px;cursor:pointer;box-shadow:var(--shadow);transition:transform .25s,border-color .25s,box-shadow .25s}
@@ -153,14 +158,19 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
 <main id="home" class="hidden">
   <header class="top">
     <span class="brand">Apna Ludo</span>
-    <div class="profile-menu-wrap">
-      <button class="profile-menu-trigger" id="profileToggle" type="button" aria-label="Open profile menu" aria-haspopup="menu" aria-expanded="false">
-        <span class="avatar" id="avatar">🙂</span><span class="profile-chevron" aria-hidden="true">⌄</span>
+    <div class="home-actions">
+      <button type="button" class="online-count-button" id="onlinePlayersButton" aria-label="Open online players and invitations">
+        <i class="online-pulse" aria-hidden="true"></i><span>Players online</span><b id="homeOnlineCount">0</b>
       </button>
-      <div class="profile-menu hidden" id="profileMenu" role="menu">
-        <div class="profile-menu-user"><strong id="whoName">Player</strong><small id="profileEmail">Your player profile</small></div>
-        <button type="button" role="menuitem" id="profileSettings">Profile &amp; avatar</button>
-        <button type="button" role="menuitem" id="logout">Log out / switch account</button>
+      <div class="profile-menu-wrap">
+        <button class="profile-menu-trigger" id="profileToggle" type="button" aria-label="Open profile menu" aria-haspopup="menu" aria-expanded="false">
+          <span class="avatar" id="avatar">🙂</span>
+        </button>
+        <div class="profile-menu hidden" id="profileMenu" role="menu">
+          <div class="profile-menu-user"><strong id="whoName">Player</strong><small id="profileEmail">Your player profile</small></div>
+          <button type="button" role="menuitem" id="profileSettings">Profile &amp; avatar</button>
+          <button type="button" role="menuitem" id="logout">Log out / switch account</button>
+        </div>
       </div>
     </div>
   </header>
@@ -248,6 +258,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
 .chat-message small{font-size:10px;color:var(--muted)}.chat-message p{font-size:13px}
 .chat-form{display:flex;gap:8px}.chat-form input{min-width:0;flex:1}.chat-form .btn{padding:10px 14px}
 @media(max-width:680px){.online-create,.online-columns{grid-template-columns:1fr}.online-card{max-height:96vh}.chat-box{min-height:300px}.chat-messages{height:210px}}
+.invite-popover{position:fixed;top:82px;right:18px;z-index:20000;width:min(390px,calc(100vw - 36px));background:var(--bg);color:var(--text);border:1px solid var(--line);box-shadow:0 22px 70px rgba(0,0,0,.34);opacity:1}@media(max-width:520px){.invite-popover{top:72px;right:12px;width:calc(100vw - 24px)}}
 </style>
 
 
@@ -359,6 +370,8 @@ function enter(name,avatar){
   window.scrollTo(0,0); render();
 }
 $("#profileToggle").onclick=()=>{const menu=$("#profileMenu"),open=menu.classList.toggle("hidden")===false;$("#profileToggle").setAttribute("aria-expanded",String(open))};
+$("#onlinePlayersButton").onclick=()=>window.Online?.open("online");
+window.setOnlinePlayerCount=count=>{$("#homeOnlineCount").textContent=String(count||0)};
 $("#profileSettings").onclick=()=>{$("#profileMenu").classList.add("hidden");$("#profileToggle").setAttribute("aria-expanded","false");document.getElementById("czOpen")?.click()};
 document.addEventListener("click",e=>{if(!e.target.closest(".profile-menu-wrap")){$("#profileMenu").classList.add("hidden");$("#profileToggle").setAttribute("aria-expanded","false")}});
 $("#logout").onclick=async()=>{
