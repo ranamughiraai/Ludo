@@ -11,19 +11,30 @@
     img.style.cssText = `width:${size}px;height:${size}px;max-width:100%;object-fit:contain;border-radius:16px;flex:none`;
     return img;
   };
+  const lockup = (imageClass, size) => {
+    const brand = document.createElement("span");
+    brand.className = "ludo-brand-lockup";
+    brand.append(image(imageClass, size));
+    const name = document.createElement("span");
+    name.textContent = "Ludo";
+    brand.append(name);
+    return brand;
+  };
   const css = document.createElement("style");
   css.textContent = `
-    .wordmark .ludo-brand-mark{width:88px!important;height:88px!important;border-radius:18px!important}
+    .ludo-brand-lockup{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+    .wordmark .ludo-brand-mark{width:34px!important;height:34px!important;border-radius:7px!important}
     .wordmark:before{display:none!important}
-    #home .ludo-home-brand{display:flex;justify-content:center;width:100%;margin:4px auto 16px}
-    #home .ludo-home-brand img{width:clamp(92px,24vw,148px)!important;height:auto!important;aspect-ratio:1;object-fit:contain;border-radius:20px;box-shadow:0 12px 32px rgba(0,0,0,.2)}
-    #game .gtop .ludo-game-mark{width:38px!important;height:38px!important;border-radius:8px!important;vertical-align:middle}
-    @media(max-width:680px){.wordmark .ludo-brand-mark{width:70px!important;height:70px!important}#home .ludo-home-brand{margin:0 auto 10px}}
+    #home .ludo-home-brand{display:flex;justify-content:center;align-items:center;width:100%;margin:4px auto 12px;font:800 24px/1.2 Sora,system-ui,sans-serif}
+    #home .ludo-home-brand .ludo-brand-lockup img{width:34px!important;height:34px!important;border-radius:7px!important}
+    #game .gtop .ludo-brand-lockup{font-weight:800;font-size:16px}
+    #game .gtop .ludo-game-mark{width:28px!important;height:28px!important;border-radius:6px!important;vertical-align:middle}
+    @media(max-width:680px){.wordmark .ludo-brand-mark{width:30px!important;height:30px!important}#home .ludo-home-brand{font-size:21px;margin:0 auto 10px}}
   `;
   document.head.appendChild(css);
 
   document.querySelectorAll(".wordmark").forEach((slot) => {
-    slot.replaceChildren(image("ludo-brand-mark", 88));
+    slot.replaceChildren(lockup("ludo-brand-mark", 34));
     slot.setAttribute("aria-label", "Ludo");
   });
 
@@ -31,13 +42,13 @@
   if (home && !home.querySelector(".wordmark,.ludo-home-brand")) {
     const brand = document.createElement("div");
     brand.className = "ludo-home-brand";
-    brand.append(image("ludo-home-mark", 148));
+    brand.append(lockup("ludo-home-mark", 34));
     home.prepend(brand);
   }
 
   const gameTitle = document.querySelector("#game .gtop > span");
   if (gameTitle && gameTitle.textContent.trim().toLowerCase() === "ludo") {
-    gameTitle.replaceChildren(image("ludo-game-mark", 38));
+    gameTitle.replaceChildren(lockup("ludo-game-mark", 28));
     gameTitle.setAttribute("aria-label", "Ludo");
   }
 
