@@ -8,7 +8,9 @@ function closeChannel(){if(channel)sb.removeChannel(channel);channel=null}
 function username(){return user?.user_metadata?.username||user?.email?.split("@")[0]||"Player"}
 async function ensureOnlineUser(){
  if(!sb)throw new Error("Online play is not connected to Supabase.");
- const {data,error}=await bounded(sb.auth.getSession(),10000,"Login check timed out. Refresh the page and log in again.");
+ if(user?.id)return user;
+ if(window.LudoAuthUser?.id){user=window.LudoAuthUser;startGlobalPresence();return user}
+ const {data,error}=await bounded(sb.auth.getSession(),18000,"Could not restore your login session. Please log in again.");
  if(error)throw error;
  user=data.session?.user||null;
  window.LudoAuthUser=user;
