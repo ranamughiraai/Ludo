@@ -1,6 +1,7 @@
 (()=> {
 let room=null,players=[],user=null,seat=null,channel=null,globalChannel=null,version=0,started=false,unread=0,pendingInvite=null;
 const q=s=>document.querySelector(s),panel=q("#onlinePanel");
+const invitePopup=q("#inviteIncoming");invitePopup.classList.add("invite-popover");document.body.appendChild(invitePopup);
 const show=(text,ok=false)=>{const e=q("#onlineNotice");e.textContent=text;e.className="msg"+(ok?" ok":"");};
 const esc=(s)=>String(s??"");
 function closeChannel(){if(channel)sb.removeChannel(channel);channel=null}
@@ -25,9 +26,11 @@ function startGlobalPresence(){
   .subscribe(status=>{if(status==="SUBSCRIBED")globalChannel.track({user_id:user.id,username:username(),avatar:user.user_metadata?.avatar||""})});
 }
 function renderOnlinePeople(){
- const host=q("#onlinePeople");if(!host)return;host.replaceChildren();const all=globalChannel?.presenceState?.()||{},seen=new Set(),items=[];
+ const host=q("#onlinePeople"),all=globalChannel?.presenceState?.()||{},seen=new Set(),items=[];
  Object.values(all).flat().forEach(p=>{if(!p.user_id||p.user_id===user?.id||seen.has(p.user_id))return;seen.add(p.user_id);items.push(p)});
  q("#onlinePeopleCount").textContent=items.length+" online";
+ window.setOnlinePlayerCount?.(items.length);
+ if(!host)return;host.replaceChildren();
  items.forEach(p=>{const li=document.createElement("li");li.className="online-people-row";const label=document.createElement("span");label.textContent=(p.avatar?p.avatar+" ":"")+p.username;const online=document.createElement("small");online.className="online-presence";online.textContent="Online";li.append(label,online);if(room?.status==="waiting"&&globalChannel){const invite=document.createElement("button");invite.className="btn ghost";invite.type="button";invite.textContent="Invite";invite.onclick=async()=>{const {error}=await globalChannel.send({type:"broadcast",event:"invite",payload:{to:p.user_id,roomCode:room.code,fromName:username(),fromAvatar:user?.user_metadata?.avatar||""}});show(error?error.message:"Invitation sent.",!error)};li.appendChild(invite)}host.appendChild(li)});
  if(!items.length){const li=document.createElement("li");li.textContent="No other players online right now.";host.appendChild(li)}
 }
@@ -224,7 +227,7 @@ q("#onlineClose").onclick=()=>{if(room?.status==="playing"){if(window.showExisti
 q("#createRoomBtn").onclick=create;q("#joinRoomBtn").onclick=join;q("#readyBtn").onclick=toggleReady;
 q("#savedRoomBtn").onclick=()=>{const saved=localStorage.getItem("ludo_room_id");if(saved)restore(saved,true)};
 q("#newOnlineBtn").onclick=()=>{closeChannel();room=null;players=[];seat=null;version=0;started=false;q("#onlineResumeChoice").classList.add("hidden");q("#createJoin").classList.remove("hidden");renderSetup();show("Your previous match stays saved. Create a new room to start fresh.",true)};
-q("#acceptInvite").onclick=()=>{if(!pendingInvite)return;const code=pendingInvite.roomCode;pendingInvite=null;q("#inviteIncoming").classList.add("hidden");q("#joinCode").value=code;join()};q("#declineInvite").onclick=()=>{pendingInvite=null;q("#inviteIncoming").classList.add("hidden")};
+q("#acceptInvite").onclick=()=>{if(!pendingInvite)return;const code=pendingInvite.roomCode;pendingInvite=null;q("#inviteIncoming").classList.add("hidden");togglePanel(true);q("#createJoin").classList.remove("hidden");q("#joinCode").value=code;join()};q("#declineInvite").onclick=()=>{pendingInvite=null;q("#inviteIncoming").classList.add("hidden")};
 q("#startOnlineBtn").onclick=startRoom;q("#leaveRoomBtn").onclick=leaveRoom;
 q("#copyCode").onclick=async()=>{try{await navigator.clipboard.writeText(room.code);show("Room code copied.",true)}catch(e){show("Room code: "+room.code)}};
 q("#chatForm").addEventListener("submit",sendMessage);q("#gameChatForm").addEventListener("submit",sendMessage);
