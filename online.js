@@ -102,10 +102,12 @@ async function create(){
     if(!current)throw new Error("Please log in again before creating an online room.");
     const team=state.mode==="online-team",limit=team?4:+state.players;
     const settings={rules:{...state.rules},diceMode:state.dmode||"normal"};
-    const result=await roomRpc("ludo_create_room",{p_player_limit:limit,p_is_team:team,p_settings:settings},20000);
-    if(result.error)throw result.error;
-    if(!result.data?.room_id||result.data.seat==null)throw new Error("The room service returned incomplete room details. Please try again.");
-    const ready=await bounded(setRoom(result.data.room_id,result.data.seat),20000,"Room was created, but its details are taking too long to load. Reopen online play and reconnect.");
+    const raw=await roomRpc("ludo_create_room",{p_player_limit:limit,p_is_team:team,p_settings:settings},20000);
+    const result=Array.isArray(raw)?raw[0]:raw;
+    const roomId=result?.room_id||result?.roomId||result?.id;
+    const seatNo=result?.seat??result?.player_seat??result?.playerSeat;
+    if(!roomId||seatNo==null)throw new Error("The room service returned incomplete details. Response fields: "+Object.keys(result||{}).join(", "));
+    const ready=await bounded(setRoom(roomId,seatNo),20000,"Room was created, but its details are taking too long to load. Reopen online play and reconnect.");
     if(!ready)throw new Error("Room was created, but could not be opened. Reopen online play and reconnect.");
     return true;
   }catch(error){show(error?.message||"Could not create the room. Try again.");return false}
