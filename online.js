@@ -38,7 +38,7 @@ function renderOnlinePeople(){
 function open(mode){
  if(mode)state.mode=mode;renderSetup();togglePanel(true);
  q("#onlineLobby").classList.add("hidden");q("#onlineResumeChoice").classList.add("hidden");q("#createJoin").classList.remove("hidden");
- q("#savedRoomBtn").classList.add("hidden");show("Connecting to online play…");
+ q("#createJoin").classList.remove("invite-join-only");q("#onlineCreateRoomCard").classList.remove("hidden");q("#onlineJoinRoomCard").classList.remove("hidden");q("#onlinePeopleBox").classList.remove("hidden");q("#savedRoomBtn").classList.add("hidden");show("Connecting to online play…");
  if(!sb){show("Online play needs your Supabase connection.");return}
  const saved=localStorage.getItem("ludo_room_id");
  sb.auth.getUser().then(({data,error})=>{
@@ -53,17 +53,29 @@ async function create(){
   show("Creating room…");
   const {data,error}=await sb.rpc("ludo_create_room",{p_player_limit:limit,p_is_team:team,p_settings:settings});
   if(error){show(error.message);return false}
-  await setRoom(data.room_id,data.seat);
-  return true;
+  const ready=await setRoom(data.room_id,data.seat);
+  return !!ready;
 }
 async function join(){
-  if(!user){show("Log in first.");return}
+  if(!user){show("Log in first.");return false}
   const code=q("#joinCode").value.trim().toUpperCase();
-  if(!/^[A-F0-9]{6}$/.test(code)){show("Enter the six-character room code.");return}
+  if(!/^[A-F0-9]{6}$/.test(code)){show("Enter the six-character room code.");return false}
+  const button=q("#joinRoomBtn");if(button){button.disabled=true;button.textContent="Joining…"}
   show("Joining room…");
-  const {data,error}=await sb.rpc("ludo_join_room",{p_code:code});
-  if(error){show(error.message);return}
-  await setRoom(data.room_id,data.seat);
+  try{
+    let timer;
+    const result=await Promise.race([
+      sb.rpc("ludo_join_room",{p_code:code}),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("The room is taking too long to respond. Check your connection and try again.")),18000)})
+    ]);
+    clearTimeout(timer);
+    if(result.error)throw result.error;
+    if(!result.data?.room_id||result.data.seat==null)throw new Error("The room did not return a valid player seat. Please ask for a fresh invite.");
+    const joined=await setRoom(result.data.room_id,result.data.seat);
+    if(!joined)return false;
+    return true;
+  }catch(error){show(error?.message||"Could not join the room. Try again.");return false}
+  finally{if(timer)clearTimeout(timer);if(button){button.disabled=false;button.textContent="Join room"}}
 }
 async function restore(id,prompt=false){
   show("Reconnecting to saved room…");
@@ -77,7 +89,7 @@ async function restore(id,prompt=false){
 async function setRoom(id,mySeat,promptResume=false){
   closeChannel();seat=+mySeat;localStorage.setItem("ludo_room_id",id);
   const {data,error}=await sb.from("ludo_rooms").select("*").eq("id",id).single();
-  if(error){show(error.message);return} room=data;
+  if(error){show(error.message);return false} room=data;
   await loadRoom(); q("#onlineLobby").classList.remove("hidden"); q("#createJoin").classList.add("hidden"); q("#onlineResumeChoice").classList.add("hidden");
   show("Room ready. Share the code with your opponent.",true);
   channel=sb.channel("ludo-room-"+id,{config:{presence:{key:user.id}}})
@@ -94,6 +106,7 @@ async function setRoom(id,mySeat,promptResume=false){
     if(promptResume){q("#onlineLobby").classList.add("hidden");q("#onlineResumeChoice").classList.remove("hidden");q("#resumeOnlineBtn").onclick=()=>{q("#onlineResumeChoice").classList.add("hidden");q("#onlineLobby").classList.remove("hidden");enterGame();if(saved.data)receiveState(saved.data)}}
     else{enterGame();if(saved.data)receiveState(saved.data)}
   }
+  return true;
 }
 async function loadRoom(){
   if(!room)return;
@@ -229,7 +242,7 @@ q("#onlineClose").onclick=()=>{if(room?.status==="playing"){if(window.showExisti
 q("#createRoomBtn").onclick=create;q("#joinRoomBtn").onclick=join;q("#readyBtn").onclick=toggleReady;
 q("#savedRoomBtn").onclick=()=>{const saved=localStorage.getItem("ludo_room_id");if(saved)restore(saved,true)};
 q("#newOnlineBtn").onclick=()=>{closeChannel();room=null;players=[];seat=null;version=0;started=false;q("#onlineResumeChoice").classList.add("hidden");q("#createJoin").classList.remove("hidden");renderSetup();show("Your previous match stays saved. Create a new room to start fresh.",true)};
-q("#acceptInvite").onclick=()=>{if(!pendingInvite)return;const code=pendingInvite.roomCode;pendingInvite=null;q("#inviteIncoming").classList.add("hidden");togglePanel(true);q("#createJoin").classList.remove("hidden");q("#joinCode").value=code;join()};q("#declineInvite").onclick=()=>{pendingInvite=null;q("#inviteIncoming").classList.add("hidden")};
+q("#acceptInvite").onclick=async()=>{if(!pendingInvite)return;const code=pendingInvite.roomCode;togglePanel(true);q("#createJoin").classList.add("invite-join-only");q("#onlineCreateRoomCard").classList.add("hidden");q("#onlineJoinRoomCard").classList.remove("hidden");q("#onlinePeopleBox").classList.add("hidden");q("#savedRoomBtn").classList.add("hidden");q("#createJoin").classList.remove("hidden");q("#joinCode").value=code;const accepted=await join();if(accepted){pendingInvite=null;q("#inviteIncoming").classList.add("hidden")}else{q("#inviteIncoming").classList.remove("hidden")}};q("#declineInvite").onclick=()=>{pendingInvite=null;q("#inviteIncoming").classList.add("hidden")};
 q("#startOnlineBtn").onclick=startRoom;q("#leaveRoomBtn").onclick=leaveRoom;
 q("#copyCode").onclick=async()=>{try{await navigator.clipboard.writeText(room.code);show("Room code copied.",true)}catch(e){show("Room code: "+room.code)}};
 q("#chatForm").addEventListener("submit",sendMessage);q("#gameChatForm").addEventListener("submit",sendMessage);
