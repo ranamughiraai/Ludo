@@ -6,6 +6,19 @@ const show=(text,ok=false)=>{const e=q("#onlineNotice");e.textContent=text;e.cla
 const esc=(s)=>String(s??"");
 function closeChannel(){if(channel)sb.removeChannel(channel);channel=null}
 function username(){return user?.user_metadata?.username||user?.email?.split("@")[0]||"Player"}
+async function ensureOnlineUser(){
+ if(user?.id)return user;
+ if(window.LudoAuthUser?.id){user=window.LudoAuthUser;return user}
+ if(!sb)return null;
+ const {data,error}=await sb.auth.getSession();
+ if(error)throw error;
+ if(data.session?.user){user=data.session.user;window.LudoAuthUser=user;startGlobalPresence();return user}
+ return null;
+}
+function bounded(promise,ms,message){
+ let timer;
+ return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms)})]).finally(()=>clearTimeout(timer));
+}
 function localSeat(){return seat??0}
 function playerName(s){return players.find(p=>+p.seat===+s)?.username||("Player "+(s+1))}
 function isTeam(){return !!room?.is_team}
@@ -40,44 +53,50 @@ function open(mode){
  q("#onlineLobby").classList.add("hidden");q("#onlineResumeChoice").classList.add("hidden");q("#createJoin").classList.remove("hidden");
  q("#createJoin").classList.remove("invite-join-only");q("#onlineCreateRoomCard").classList.remove("hidden");q("#onlineJoinRoomCard").classList.remove("hidden");q("#onlinePeopleBox").classList.remove("hidden");q("#savedRoomBtn").classList.add("hidden");show("Connecting to online play…");
  if(!sb){show("Online play needs your Supabase connection.");return}
- const saved=localStorage.getItem("ludo_room_id");
- sb.auth.getUser().then(({data,error})=>{
-  if(error)throw error;if(!data.user){show("Please log in to create or join an online room.");return}
-  user=data.user;startGlobalPresence();q("#savedRoomBtn").classList.toggle("hidden",!saved);show("");
- }).catch(error=>show(error?.message||"Could not connect. Check your connection and try again."));
+ try{
+  const current=await ensureOnlineUser();
+  if(!current){show("Your login session is missing. Log in again, then reopen online play.");return}
+  startGlobalPresence();const saved=localStorage.getItem("ludo_room_id");
+  q("#savedRoomBtn").classList.toggle("hidden",!saved);show("");
+ }catch(error){show(error?.message||"Could not connect. Check your connection and try again.")}
 }
 async function create(){
-  if(!user){show("Log in first.");return}
-  const team=state.mode==="online-team",limit=team?4:+state.players;
-  const settings={rules:{...state.rules},diceMode:state.dmode||"normal"};
-  show("Creating room…");
-  const {data,error}=await sb.rpc("ludo_create_room",{p_player_limit:limit,p_is_team:team,p_settings:settings});
-  if(error){show(error.message);return false}
-  const ready=await setRoom(data.room_id,data.seat);
-  return !!ready;
+  const button=q("#createRoomBtn");
+  if(button){button.disabled=true;button.textContent="Creating…"}
+  show("Checking login and creating room…");
+  try{
+    const current=await ensureOnlineUser();
+    if(!current)throw new Error("Please log in again before creating an online room.");
+    const team=state.mode==="online-team",limit=team?4:+state.players;
+    const settings={rules:{...state.rules},diceMode:state.dmode||"normal"};
+    const result=await bounded(sb.rpc("ludo_create_room",{p_player_limit:limit,p_is_team:team,p_settings:settings}),20000,"Room creation timed out. Check your connection and try again.");
+    if(result.error)throw result.error;
+    if(!result.data?.room_id||result.data.seat==null)throw new Error("The room service returned incomplete room details. Please try again.");
+    const ready=await bounded(setRoom(result.data.room_id,result.data.seat),20000,"Room was created, but its details are taking too long to load. Reopen online play and reconnect.");
+    if(!ready)throw new Error("Room was created, but could not be opened. Reopen online play and reconnect.");
+    return true;
+  }catch(error){show(error?.message||"Could not create the room. Try again.");return false}
+  finally{if(button){button.disabled=false;button.textContent="Create room"}}
 }
 async function join(){
-  if(!user){show("Log in first.");return false}
   const code=q("#joinCode").value.trim().toUpperCase();
   if(!/^[A-F0-9]{6}$/.test(code)){show("Enter the six-character room code.");return false}
   const button=q("#joinRoomBtn");if(button){button.disabled=true;button.textContent="Joining…"}
-  show("Joining room…");
-  let timer;
+  show("Checking login and joining room…");
   try{
-    const joining=(async()=>{
-      const result=await sb.rpc("ludo_join_room",{p_code:code});
-      if(result.error)throw result.error;
-      if(!result.data?.room_id||result.data.seat==null)throw new Error("The room did not return a valid player seat. Please ask for a fresh invite.");
-      return await setRoom(result.data.room_id,result.data.seat);
-    })();
-    const joined=await Promise.race([
-      joining,
-      new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("The room is taking too long to respond. Check your connection and try again.")),18000)})
-    ]);
-    if(!joined)return false;
-    return true;
+    const current=await ensureOnlineUser();
+    if(!current)throw new Error("Please log in again before joining this room.");
+    const result=await bounded((async()=>{
+      const response=await sb.rpc("ludo_join_room",{p_code:code});
+      if(response.error)throw response.error;
+      if(!response.data?.room_id||response.data.seat==null)throw new Error("The room did not return a valid player seat. Ask for a fresh invite.");
+      const ready=await setRoom(response.data.room_id,response.data.seat);
+      if(!ready)throw new Error("Joined the room, but could not load its details. Reopen online play and reconnect.");
+      return true;
+    })(),20000,"Joining timed out. Check your connection and try again.");
+    return !!result;
   }catch(error){show(error?.message||"Could not join the room. Try again.");return false}
-  finally{if(timer)clearTimeout(timer);if(button){button.disabled=false;button.textContent="Join room"}}
+  finally{if(button){button.disabled=false;button.textContent="Join room"}}
 }
 async function restore(id,prompt=false){
   show("Reconnecting to saved room…");
