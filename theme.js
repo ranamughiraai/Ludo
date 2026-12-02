@@ -2,7 +2,7 @@
 (()=>{
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let st={};try{st=JSON.parse(get("ludo_prefs"))||{}}catch(e){}
-const PR=window.PR={piece:"orb",btheme:"classic",my:0,psize:100,bsize:760,sound:true,vol:60,autosave:true,avatar:"🙂",notifications:false,dmode:"normal",...st};
+const PR=window.PR={piece:"orb",btheme:"classic",my:0,psize:100,bsize:760,sound:true,vol:60,soundPack:"classic",soundDice:true,soundMove:true,soundCapture:true,soundCelebration:true,autosave:true,avatar:"🙂",notifications:false,dmode:"normal",...st};
 const commit=()=>{put("ludo_prefs",JSON.stringify(PR));window.applyPrefs&&window.applyPrefs()};
 const THEMES=[["light","#f7f5f1","#c8374b"],["dark","#14121f","#e0b862"],["aurora","#c9b3ff","#ff8fc2"],["sunset","#ffb08a","#c2185b"]];
 const BOARDS=[["classic","Classic"],["slate","Slate"],["cream","Cream"],["mint","Mint"]];
@@ -22,7 +22,7 @@ box.innerHTML=`<div class="czbox"><h2 style="margin-bottom:6px">Customize</h2>
 <h3>Profile name</h3><label class="profile-label">Display name<input id="profileName" type="text" minlength="3" maxlength="16" placeholder="3–16 letters, numbers or underscores"></label><button class="btn" id="saveProfile" type="button">Save profile</button><small id="profileMsg" class="hint" role="status"></small>
 <h3>Avatar</h3><div class="seg avatars">${AVATARS.map(a=>B("avatar",a,a)).join("")}</div>
 <h3>Chat notifications</h3><div class="czrow"><button class="sw" role="switch" data-t="notifications" aria-label="Chat notifications"></button><small>Show a badge in game and desktop alerts when the page is in the background.</small></div><small id="notifStatus" class="hint" role="status"></small>
-<h3>Sound</h3><div class="czrow"><button class="sw" role="switch" data-t="sound" aria-label="Sound"></button><input type="range" min="0" max="100" data-r="vol"></div>
+<h3>Sound</h3><div class="czrow"><button class="sw" role="switch" data-t="sound" aria-label="Sound"></button><input type="range" min="0" max="100" data-r="vol"></div><label>Sound style<select id="soundPack"><option value="classic">Classic</option><option value="soft">Soft</option><option value="arcade">Arcade</option></select></label><h4>Effect controls</h4><div class="czrow"><button class="sw" role="switch" data-t="soundDice" aria-label="Dice sounds"></button><small>Dice rolls</small></div><div class="czrow"><button class="sw" role="switch" data-t="soundMove" aria-label="Movement sounds"></button><small>Piece movement</small></div><div class="czrow"><button class="sw" role="switch" data-t="soundCapture" aria-label="Capture sounds"></button><small>Captures and reactions</small></div><div class="czrow"><button class="sw" role="switch" data-t="soundCelebration" aria-label="Celebration sounds"></button><small>Bonuses, home and wins</small></div>
 <h3>Auto-save game</h3><div class="czrow"><button class="sw" role="switch" data-t="autosave" aria-label="Auto-save"></button><small>Resume from the menu with Continue game.</small></div>
 <button class="btn" id="czClose" style="margin-top:22px;width:100%">Done</button></div>`;
 document.body.appendChild(box);
@@ -53,6 +53,7 @@ function paint(){
   box.querySelectorAll("[data-g]").forEach(b=>{const g=b.dataset.g,v=b.dataset.v,cur=g==="theme"?document.documentElement.dataset.theme:PR[g];b.setAttribute("aria-pressed",String(cur)===v)});
   box.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-checked",!!PR[b.dataset.t]));
   box.querySelectorAll("[data-r]").forEach(r=>r.value=PR[r.dataset.r]);
+  const pack=box.querySelector("#soundPack");if(pack)pack.value=PR.soundPack||"classic";
   const name=box.querySelector("#profileName");if(name)name.value=window.LudoProfileName||PR.username||"";
 }
 box.onclick=async e=>{
@@ -74,6 +75,7 @@ box.onclick=async e=>{
   commit();paint();if(g==="avatar"){window.LudoProfileAvatar=PR.avatar;if(window.updateProfileBadge)window.updateProfileBadge()}
 };
 box.oninput=e=>{const r=e.target.closest("[data-r]");if(r){PR[r.dataset.r]=+r.value;commit()}};
+box.onchange=e=>{if(e.target.id==="soundPack"){PR.soundPack=e.target.value;commit()}};
 open.onclick=()=>{paint();box.querySelector("#notifStatus").textContent="";box.classList.remove("hidden")};
 document.documentElement.dataset.theme=get("theme")||"light";
 /* dice mode (lives in the game menu) */
