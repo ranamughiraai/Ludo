@@ -171,8 +171,8 @@ function hl(){
 
 /* ---------- Flow ---------- */
 function startGame(){
-  const st=state,online=st.mode==="online";
-  const team=st.mode==="team"||(online&&Online.isTeam()),n=team?4:st.players;
+  const st=state,online=st.mode==="online"||st.mode==="online-team";
+  const team=st.mode==="team"||st.mode==="online-team"||(online&&Online.isTeam()),n=team?4:st.players;
   G={online,mySeat:online?Online.localSeat():0,version:0,syncPending:false,seats:online?Online.currentSeats():n===2?[0,2]:n===3?[0,1,2]:[0,1,2,3],team,rules:{...st.rules,dmode:st.dmode||"normal"},p:[0,1,2,3].map(()=>[-1,-1,-1,-1]),
      k:[0,1,2,3].map(()=>[0,0,0,0].map(()=>false)),killed:[false,false,false,false],last:[],stats:[0,1,2,3].map(()=>({k:0,d:0})),turn:0,dice:[],used:[],sel:0,phase:"busy",bonus:false,lock:null,over:false,pairMode:false};
   q("#home").classList.add("hidden");q("#czOpen")?.classList.add("hidden");S.classList.remove("hidden");q("#gWin").classList.add("hidden");
