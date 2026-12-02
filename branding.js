@@ -25,8 +25,9 @@
     .ludo-brand-lockup{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
     .wordmark .ludo-brand-mark{width:34px!important;height:34px!important;border-radius:7px!important}
     .wordmark:before{display:none!important}
-    #home .ludo-home-brand{display:flex;justify-content:center;align-items:center;width:100%;margin:4px auto 12px;font:800 24px/1.2 Sora,system-ui,sans-serif}
-    #home .ludo-home-brand .ludo-brand-lockup img{width:34px!important;height:34px!important;border-radius:7px!important}
+    #home .ludo-home-brand{display:none!important}
+    #home .ludo-home-wordmark{display:flex;align-items:center;justify-content:flex-start;width:max-content;font:800 24px/1.2 Sora,system-ui,sans-serif}
+    #home .ludo-home-wordmark .ludo-home-mark{width:30px!important;height:30px!important;border-radius:6px!important}
     #game .gtop .ludo-brand-lockup{font-weight:800;font-size:16px}
     #game .gtop .ludo-game-mark{width:28px!important;height:28px!important;border-radius:6px!important;vertical-align:middle}
     #cz.gwin{z-index:10000!important;background:var(--bg)!important;backdrop-filter:none!important;opacity:1!important}
@@ -42,11 +43,19 @@
   });
 
   const home = document.querySelector("#home");
-  if (home && !home.querySelector(".wordmark,.ludo-home-brand")) {
-    const brand = document.createElement("div");
-    brand.className = "ludo-home-brand";
-    brand.append(lockup("ludo-home-mark", 34));
-    home.prepend(brand);
+  if (home) {
+    home.querySelectorAll(".ludo-home-brand").forEach((brand) => brand.remove());
+    const candidates = [...home.querySelectorAll("h1,h2,h3,span,div,a")].filter((el) =>
+      el.textContent.trim() === "Ludo" &&
+      !el.querySelector(".ludo-brand-lockup") &&
+      !el.closest("#game")
+    );
+    const target = candidates.find((el) => el.parentElement?.textContent.trim() !== "Ludo") || candidates[0];
+    if (target) {
+      target.replaceChildren(lockup("ludo-home-mark", 30));
+      target.classList.add("ludo-home-wordmark");
+      target.setAttribute("aria-label", "Ludo");
+    }
   }
 
   const gameTitle = document.querySelector("#game .gtop > span");
