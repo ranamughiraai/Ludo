@@ -5,7 +5,7 @@ const rot=(a,m)=>a.slice(m).concat(a.slice(0,m)),setColors=m=>{COL=rot(C0,m);PAL
 const OFF=[0,13,26,39],QO=[[0,0],[9,0],[9,9],[0,9]],BS=[[1.6,1.6],[3.6,1.6],[1.6,3.6],[3.6,3.6]],SAFE=new Set([0,8,13,21,26,34,39,47]);
 const HC=[k=>[1+k,7],k=>[7,1+k],k=>[13-k,7],k=>[7,13-k]];
 const PATH="1,6 2,6 3,6 4,6 5,6 6,5 6,4 6,3 6,2 6,1 6,0 7,0 8,0 8,1 8,2 8,3 8,4 8,5 9,6 10,6 11,6 12,6 13,6 14,6 14,7 14,8 13,8 12,8 11,8 10,8 9,8 8,9 8,10 8,11 8,12 8,13 8,14 7,14 6,14 6,13 6,12 6,11 6,10 6,9 5,8 4,8 3,8 2,8 1,8 0,8 0,7 0,6".split(" ").map(s=>s.split(",").map(Number));
-let G=null;
+let G=null,animationSeq=0,remoteAnimationSeq=0;
 const q=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms)),rnd=()=>1+Math.floor(Math.random()*6),pc=v=>v*100/15;
 function toast(t){const e=q("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),2400)}
 const setMsg=t=>{q("#gMsg").textContent=t};
@@ -176,7 +176,8 @@ function startGame(){
   const st=state,online=st.mode==="online"||st.mode==="online-team";
   const team=st.mode==="team"||st.mode==="online-team"||(online&&Online.isTeam()),n=team?4:st.players;
   const seats=online?Online.currentSeats():n===2?[0,2]:n===3?[0,1,2]:[0,1,2,3];
-  const humans=online?[Online.localSeat()]:(team?([0,2,1,3].slice(0,Math.max(1,Math.min(4,+st.humans||1)))):seats.slice(0,Math.max(1,Math.min(seats.length,+st.humans||1))));
+  const humans=online?[Online.localSeat()]:(team?((+st.humans===2&&st.teamHumanLayout==="same"?[0,2]:[0,1,2,3]).slice(0,Math.max(1,Math.min(4,+st.humans||1)))):seats.slice(0,Math.max(1,Math.min(seats.length,+st.humans||1))));
+  animationSeq=0;remoteAnimationSeq=0;
   G={online,mySeat:online?Online.localSeat():0,humanSeats:humans,version:0,syncPending:false,seats,team,rules:{...st.rules,dmode:st.dmode||"normal"},p:[0,1,2,3].map(()=>[-1,-1,-1,-1]),
      k:[0,1,2,3].map(()=>[0,0,0,0].map(()=>false)),killed:[false,false,false,false],last:[],stats:[0,1,2,3].map(()=>({k:0,d:0})),turn:0,dice:[],used:[],sel:0,phase:"busy",bonus:false,lock:null,over:false,pairMode:false};
   q("#home").classList.add("hidden");q("#czOpen")?.classList.add("hidden");S.classList.remove("hidden");q("#gWin").classList.add("hidden");
@@ -189,7 +190,7 @@ function startTurn(){
   else{setMsg(label(seat)+" is playing...");sleep(800).then(()=>{if(g===G&&!g.over)roll()})}
 }
 async function roll(){
-  const g=G;if(!g||g.over)return;g.phase="busy";const seat=g.seats[g.turn],n=g.rules.double?2:1;g.used=[];sfx("roll");
+  const g=G;if(!g||g.over)return;g.phase="busy";const seat=g.seats[g.turn],n=g.rules.double?2:1;g.used=[];sfx("roll");if(g.online)Online.broadcastAnimation({kind:"roll",seat}).catch(()=>{});
   [0,1].forEach(k=>{const e=q(`#gd${seat}_${k}`);e.classList.remove("rolling");void e.offsetWidth;e.classList.add("rolling")});
   for(let f=0;f<6;f++){g.dice=Array.from({length:n},rnd);paintDice();await sleep(100);if(g!==G)return}
   g.dice=Array.from({length:n},()=>dieVal(seat));g.last[seat]=[...g.dice];
@@ -199,6 +200,7 @@ async function roll(){
   next();
 }
 function onlineSnapshot(){if(!G)return null;const keys=["seats","team","rules","p","k","killed","last","stats","turn","dice","used","sel","phase","bonus","lock","over","pairMode"];return Object.fromEntries(keys.map(k=>[k,G[k]]))}
+function broadcastFrame(kind,extra={}){if(!G?.online||!window.Online?.broadcastAnimation)return;window.Online.broadcastAnimation({kind,seq:++animationSeq,state:onlineSnapshot(),...extra}).catch(()=>{})}
 function publishOnline(actorSeat){if(!G?.online||!window.Online)return;const g=G;g.syncPending=true;hl();window.Online.publishGameState(onlineSnapshot(),actorSeat).then(v=>{if(G!==g)return;g.version=v;g.syncPending=false;hl()}).catch(err=>{if(G!==g)return;g.syncPending=false;setMsg("Game sync failed: "+(err.message||"reconnect and try again."));hl()})}
 function next(){
   const g=G,seat=G.seats[G.turn];
@@ -260,18 +262,18 @@ async function play(seat,m,di){
   if(g.rules.missKill&&isHumanSeat(seat)&&!m.cap.length){
     const ms=moves(seat,d).filter(x=>x.cap.length).sort((a,b)=>g.p[b.o][b.i]-g.p[a.o][a.i])[0];
     if(ms){g.p[ms.o][ms.i]=-1;g.k[ms.o][ms.i]=false;toast("Missed capture! Your piece went back to base.");layout();await sleep(500);if(g!==G)return}}
-  if(arr[m.i]<0){arr[m.i]=0;hop(m.i);sfx("enter");layout();await sleep(280)}
-  else for(let s=0;s<(m.pair?d/2:d);s++){ids.forEach(x=>{arr[x]=m.loop?(arr[x]+1)%52:arr[x]+1;hop(x)});layout();await sleep(130);if(g!==G)return}
+  if(arr[m.i]<0){arr[m.i]=0;hop(m.i);sfx("enter");layout();broadcastFrame("move",{piece:[m.o,m.i],sound:"enter"});await sleep(280)}
+  else for(let s=0;s<(m.pair?d/2:d);s++){ids.forEach(x=>{arr[x]=m.loop?(arr[x]+1)%52:arr[x]+1;hop(x)});layout();ids.forEach(x=>broadcastFrame("move",{piece:[m.o,x],sound:"step"}));await sleep(130);if(g!==G)return}
   if(m.loop)ids.forEach(x=>{g.k[m.o][x]=true});
   g.used[di]=true;
   const hit=enemyAt(m.o,m.t,m.loop,m.pair);
-  if(hit.length){hit.forEach(([s,i])=>g.el[s][i].classList.add("poof"));toast("Captured!");sfx("kill");if(hit.some(h=>h[0]===g.mySeat))setTimeout(()=>sfx("sad"),450);else if(m.o===g.mySeat)setTimeout(()=>sfx("laugh"),450);hit.forEach(([s,i])=>burst(xy(s,i,g.p[s][i]),"💥"));await sleep(420);if(g!==G)return;
+  if(hit.length){hit.forEach(([s,i])=>g.el[s][i].classList.add("poof"));if(g.online)broadcastFrame("capture",{victims:hit});toast("Captured!");sfx("kill");if(hit.some(h=>h[0]===g.mySeat))setTimeout(()=>sfx("sad"),450);else if(m.o===g.mySeat)setTimeout(()=>sfx("laugh"),450);hit.forEach(([s,i])=>burst(xy(s,i,g.p[s][i]),"💥"));await sleep(420);if(g!==G)return;
     hit.forEach(([s,i])=>{g.p[s][i]=-1;g.k[s][i]=false;g.el[s][i].classList.remove("poof");g.stats[s].d++});g.stats[m.o].k+=hit.length;stats();
     hit.forEach(([s])=>react(s,"😭"));react(m.o,"😂");
     if(!g.killed[m.o]){g.killed[m.o]=true;g.k[m.o].forEach((kk,x)=>{if(kk){arr[x]=Math.min(arr[x],50);g.k[m.o][x]=false}})}
-    layout();if(g.rules.extraKill)g.bonus=true;if(g.rules.stay)g.lock=m.o+"-"+m.i}
+    layout();broadcastFrame("state");if(g.rules.extraKill)g.bonus=true;if(g.rules.stay)g.lock=m.o+"-"+m.i}
   if(m.t===56&&!m.loop&&g.rules.extraHome){g.bonus=true;toast("Home! Bonus turn");sfx("home");burst([6.5,6.5],"⭐")}
-  paintDice();if(checkWin()){publishOnline(G.seats[G.turn]);return}
+  paintDice();broadcastFrame("state");if(checkWin()){publishOnline(G.seats[G.turn]);return}
   await sleep(300);if(g!==G)return;next();
 }
 function checkWin(){
@@ -305,6 +307,8 @@ q("#arena").onclick=e=>{
 const menu=()=>{if(G?.online){S.classList.add("hidden");q("#gWin").classList.add("hidden");Online.showLobby();return}G=null;cont();S.classList.add("hidden");q("#gWin").classList.add("hidden");q("#czOpen")?.classList.remove("hidden");q("#home").classList.remove("hidden")};
 q("#gBack").onclick=menu;q("#gMenu").onclick=menu;q("#gAgain").onclick=()=>G?.online?toast("Create a new online room to play again."):startGame();
 q("#gPair").onclick=()=>{if(G&&!G.over&&!G.syncPending){G.pairMode=!G.pairMode;hl()}};q("#gChat").onclick=()=>{q("#gameChatDrawer").classList.toggle("hidden");if(!q("#gameChatDrawer").classList.contains("hidden")&&window.markChatRead)window.markChatRead()};q("#closeGameChat").onclick=()=>q("#gameChatDrawer").classList.add("hidden");q("#contBtn").onclick=resume;q("#gFs").onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
+window.playRemoteRoll=(seat)=>{if(!G?.online||seat===G.mySeat||G.seats[G.turn]!==seat)return;sfx("roll");[0,1].forEach(k=>{const e=q(`#gd${seat}_${k}`);if(!e)return;e.classList.remove("rolling");void e.offsetWidth;e.classList.add("rolling")});let n=0;const timer=setInterval(()=>{if(!G?.online||G.seats[G.turn]!==seat||n++>6){clearInterval(timer);return}[0,1].forEach(k=>{const e=q(`#gd${seat}_${k}`);if(e&&k<(G.rules.double?2:1))paint(e,rnd())})},85);setTimeout(()=>[0,1].forEach(k=>q(`#gd${seat}_${k}`)?.classList.remove("rolling")),760)};
+window.applyRemoteAnimation=(frame)=>{if(!G?.online||!frame?.state||frame.seq<=remoteAnimationSeq)return;const actor=frame.state.seats[frame.state.turn];if(actor===G.mySeat)return;remoteAnimationSeq=frame.seq;const localSeat=G.mySeat,localColor=G.my,els=G.el,version=G.version;G={...frame.state,online:true,mySeat:localSeat,my:localColor,el:els,version,syncPending:false};G.seats.forEach(seat=>G.el[seat]?.forEach(e=>e.classList.remove("poof")));layout();if(frame.piece){const e=G.el[frame.piece[0]]?.[frame.piece[1]];if(e){e.classList.remove("hop");void e.offsetWidth;e.classList.add("hop")}if(frame.sound)sfx(frame.sound)}if(frame.kind==="capture"&&frame.victims)frame.victims.forEach(([seat,piece])=>{const e=G.el[seat]?.[piece];if(e)e.classList.add("poof");burst(xy(seat,piece,G.p[seat][piece]),"💥")});paintDice();hl()};
 window.applyOnlineSnapshot=(data,version)=>{if(!G?.online||!data)return;if(version<=G.version)return;const localSeat=G.mySeat,localColor=G.my;G={...data,online:true,mySeat:localSeat,my:localColor,version,syncPending:false};draw();layout();if(G.over){checkWin();return}if(G.seats[G.turn]===G.mySeat){if(G.phase==="busy")setTimeout(()=>{if(G&&G.online&&G.phase==="busy"&&G.seats[G.turn]===G.mySeat)startTurn()},450);else if(G.phase==="move")pick();else if(G.phase==="roll"){hl();setMsg("Your turn. Tap a die to roll.")}}else{hl();setMsg(label(G.seats[G.turn])+" is playing…")}};
 window.showExistingOnlineGame=()=>{if(G?.online){q("#home").classList.add("hidden");q("#czOpen")?.classList.add("hidden");document.querySelector("#onlinePanel").classList.add("hidden");q("#gChat").hidden=false;S.classList.remove("hidden");layout();hl()}};
 cont();applyPrefs();window.startGame=startGame;
