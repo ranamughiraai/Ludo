@@ -8,18 +8,40 @@ function closeChannel(){if(channel)sb.removeChannel(channel);channel=null}
 function username(){return user?.user_metadata?.username||user?.email?.split("@")[0]||"Player"}
 async function ensureOnlineUser(){
  if(!sb)throw new Error("Online play is not connected to Supabase.");
- if(user?.id)return user;
- if(window.LudoAuthUser?.id){user=window.LudoAuthUser;startGlobalPresence();return user}
+ if(user?.id&&window.LudoAccessToken)return user;
+ if(window.LudoAuthUser?.id&&window.LudoAccessToken){user=window.LudoAuthUser;startGlobalPresence();return user}
  const {data,error}=await bounded(sb.auth.getSession(),18000,"Could not restore your login session. Please log in again.");
  if(error)throw error;
  user=data.session?.user||null;
  window.LudoAuthUser=user;
+ window.LudoAccessToken=data.session?.access_token||"";
  if(user)startGlobalPresence();
+ if(user&&!window.LudoAccessToken)throw new Error("Your login token is missing. Please log out and log in again.");
  return user;
 }
 function bounded(promise,ms,message){
  let timer;
  return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms)})]).finally(()=>clearTimeout(timer));
+}
+async function roomRpc(name,args,timeoutMs=20000){
+ const token=window.LudoAccessToken;
+ if(!token)throw new Error("Your login token is missing. Please log in again.");
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+ try{
+  const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+encodeURIComponent(name),{
+   method:"POST",mode:"cors",cache:"no-store",signal:controller.signal,
+   headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"application/json"},
+   body:JSON.stringify(args)
+  });
+  const raw=await response.text();let data=null;
+  try{data=raw?JSON.parse(raw):null}catch(e){data=raw}
+  if(!response.ok)throw new Error(data?.message||data?.details||("Supabase returned HTTP "+response.status+"."));
+  return data;
+ }catch(error){
+  if(controller.signal.aborted)throw new Error("Supabase did not answer within "+Math.round(timeoutMs/1000)+" seconds. Check the phone connection and try again.");
+  if(error instanceof TypeError)throw new Error("The phone could not reach the Supabase API. Check mobile data/Wi-Fi or browser network access.");
+  throw error;
+ }finally{clearTimeout(timer)}
 }
 function localSeat(){return seat??0}
 function playerName(s){return players.find(p=>+p.seat===+s)?.username||("Player "+(s+1))}
@@ -80,7 +102,7 @@ async function create(){
     if(!current)throw new Error("Please log in again before creating an online room.");
     const team=state.mode==="online-team",limit=team?4:+state.players;
     const settings={rules:{...state.rules},diceMode:state.dmode||"normal"};
-    const result=await bounded(sb.rpc("ludo_create_room",{p_player_limit:limit,p_is_team:team,p_settings:settings}),20000,"Room creation timed out. Check your connection and try again.");
+    const result=await roomRpc("ludo_create_room",{p_player_limit:limit,p_is_team:team,p_settings:settings},20000);
     if(result.error)throw result.error;
     if(!result.data?.room_id||result.data.seat==null)throw new Error("The room service returned incomplete room details. Please try again.");
     const ready=await bounded(setRoom(result.data.room_id,result.data.seat),20000,"Room was created, but its details are taking too long to load. Reopen online play and reconnect.");
@@ -97,14 +119,13 @@ async function join(){
   try{
     const current=await ensureOnlineUser();
     if(!current)throw new Error("Please log in again before joining this room.");
-    const result=await bounded((async()=>{
-      const response=await sb.rpc("ludo_join_room",{p_code:code});
-      if(response.error)throw response.error;
-      if(!response.data?.room_id||response.data.seat==null)throw new Error("The room did not return a valid player seat. Ask for a fresh invite.");
-      const ready=await setRoom(response.data.room_id,response.data.seat);
+    const result=await (async()=>{
+      const data=await roomRpc("ludo_join_room",{p_code:code},20000);
+      if(!data?.room_id||data.seat==null)throw new Error("The room did not return a valid player seat. Ask for a fresh invite.");
+      const ready=await bounded(setRoom(data.room_id,data.seat),20000,"Room was accepted, but its details did not load. Try again.");
       if(!ready)throw new Error("Joined the room, but could not load its details. Reopen online play and reconnect.");
       return true;
-    })(),20000,"Joining timed out. Check your connection and try again.");
+    })();
     return !!result;
   }catch(error){show(error?.message||"Could not join the room. Try again.");return false}
   finally{if(button){button.disabled=false;button.textContent="Join room"}}
