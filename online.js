@@ -27,7 +27,7 @@ function renderOnlinePeople(){
  const host=q("#onlinePeople");if(!host)return;host.replaceChildren();const all=globalChannel?.presenceState?.()||{},seen=new Set(),items=[];
  Object.values(all).flat().forEach(p=>{if(!p.user_id||p.user_id===user?.id||seen.has(p.user_id))return;seen.add(p.user_id);items.push(p)});
  q("#onlinePeopleCount").textContent=items.length+" online";
- items.forEach(p=>{const li=document.createElement("li");li.className="online-people-row";const label=document.createElement("span");label.textContent=(p.avatar?p.avatar+" ":"")+p.username;const online=document.createElement("small");online.className="online-presence";online.textContent="Online";li.append(label,online);host.appendChild(li)});
+ items.forEach(p=>{const li=document.createElement("li");li.className="online-people-row";const label=document.createElement("span");label.textContent=(p.avatar?p.avatar+" ":"")+p.username;const online=document.createElement("small");online.className="online-presence";online.textContent="Online";li.append(label,online);if(room?.status==="waiting"&&globalChannel){const invite=document.createElement("button");invite.className="btn ghost";invite.type="button";invite.textContent="Invite";invite.onclick=async()=>{const {error}=await globalChannel.send({type:"broadcast",event:"invite",payload:{to:p.user_id,roomCode:room.code,fromName:username(),fromAvatar:user?.user_metadata?.avatar||""}});show(error?error.message:"Invitation sent.",!error)};li.appendChild(invite)}host.appendChild(li)});
  if(!items.length){const li=document.createElement("li");li.textContent="No other players online right now.";host.appendChild(li)}
 }
 function open(mode){
