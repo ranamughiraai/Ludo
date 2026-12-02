@@ -52,6 +52,7 @@ html[data-theme] #board .cell[style*=background]{background:inherit}
 .czbox h3 small{text-transform:none;letter-spacing:0;font-weight:500}
 .czbox .seg{margin:0;gap:6px}.czbox .seg button{padding:8px 14px;font-size:14px;display:flex;align-items:center;gap:8px}
 .czbox input[type=range]{width:100%;accent-color:var(--gold)}
+.czbox select{width:min(100%,340px);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);font:inherit}
 .tdot{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.2)}
 .czrow{display:flex;align-items:center;gap:16px}.czrow small{color:var(--muted)}
 
