@@ -62,8 +62,8 @@ async function join(){
   if(!/^[A-F0-9]{6}$/.test(code)){show("Enter the six-character room code.");return false}
   const button=q("#joinRoomBtn");if(button){button.disabled=true;button.textContent="Joining…"}
   show("Joining room…");
+  let timer;
   try{
-    let timer;
     const result=await Promise.race([
       sb.rpc("ludo_join_room",{p_code:code}),
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("The room is taking too long to respond. Check your connection and try again.")),18000)})
