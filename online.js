@@ -85,7 +85,7 @@ async function setRoom(id,mySeat,promptResume=false){
   renderRoom();renderOnlinePeople();
   if(room.status==="playing"){
     const saved=await sb.from("ludo_room_state").select("version,game_state").eq("room_id",room.id).maybeSingle();
-    if(promptResume){q("#onlineLobby").classList.add("hidden");q("#onlineResumeChoice").classList.remove("hidden");q("#resumeOnlineBtn").onclick=()=>{q("#onlineResumeChoice").classList.add("hidden");q("#onlineLobby").classList.remove("hidden");enterGame();if(saved.data)receiveState(saved.data)}};
+    if(promptResume){q("#onlineLobby").classList.add("hidden");q("#onlineResumeChoice").classList.remove("hidden");q("#resumeOnlineBtn").onclick=()=>{q("#onlineResumeChoice").classList.add("hidden");q("#onlineLobby").classList.remove("hidden");enterGame();if(saved.data)receiveState(saved.data)}}
     else{enterGame();if(saved.data)receiveState(saved.data)}
   }
 }
