@@ -397,7 +397,12 @@ function enter(name,avatar){
   window.scrollTo(0,0); render();
 }
 $("#profileToggle").onclick=()=>{const menu=$("#profileMenu"),open=menu.classList.toggle("hidden")===false;$("#profileToggle").setAttribute("aria-expanded",String(open))};
-$("#onlinePlayersButton").onclick=()=>window.Online?.open("online");
+window.openOnlineLobby=(mode="online")=>{
+  const open=window.Online?.open;
+  if(typeof open!=="function"){const toast=$("#toast");toast.textContent="Online play is still loading. Refresh the page and try again.";toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),4200);return}
+  Promise.resolve(open.call(window.Online,mode)).catch(error=>{const toast=$("#toast");toast.textContent=error?.message||"Online play could not open.";toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),5000)});
+};
+$("#onlinePlayersButton").onclick=()=>window.openOnlineLobby("online");
 window.setOnlinePlayerCount=count=>{$("#homeOnlineCount").textContent=String(count||0)};
 $("#profileSettings").onclick=()=>{$("#profileMenu").classList.add("hidden");$("#profileToggle").setAttribute("aria-expanded","false");document.getElementById("czOpen")?.click()};
 document.addEventListener("click",e=>{if(!e.target.closest(".profile-menu-wrap")){$("#profileMenu").classList.add("hidden");$("#profileToggle").setAttribute("aria-expanded","false")}});
@@ -478,7 +483,7 @@ $("#onlineDiceMode").onclick=e=>{const b=e.target.closest("[data-d]");if(b){stat
 $("#onlineRules").onclick=e=>{const b=e.target.closest("[data-online-rule]");if(b&&!b.disabled){state.rules[b.dataset.onlineRule]=!state.rules[b.dataset.onlineRule];render()}};
 $("#dcount").onclick=e=>{const b=e.target.closest("button");if(b){state.rules.double=b.dataset.n==="2";render()}};
 $("#dmode").onclick=e=>{const b=e.target.closest("[data-d]");if(b){state.dmode=b.dataset.d;render()}};
-$("#modes").onclick=e=>{const b=e.target.closest(".mode");if(!b)return;state.mode=b.dataset.mode;if(state.mode==="online"){Online.open("online");return}render()};
+$("#modes").onclick=e=>{const b=e.target.closest(".mode");if(!b)return;state.mode=b.dataset.mode;if(state.mode==="online"){window.openOnlineLobby("online");return}render()};
 $("#onlineFormatHome").onclick=e=>{const b=e.target.closest("[data-home-format]");if(b){state.mode=b.dataset.homeFormat==="team"?"online-team":"online";render()}};
 $("#players").onclick=e=>{const b=e.target.closest("button");if(b&&!b.disabled){state.players=+b.dataset.n;state.humans=Math.min(state.humans,state.players);render()}};
 $("#humanCount").onchange=e=>{state.humans=+e.target.value;render()};
