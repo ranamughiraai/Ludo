@@ -26,6 +26,7 @@ box.innerHTML=`<div class="czbox"><h2 style="margin-bottom:6px">Customize</h2>
 <h3>Auto-save game</h3><div class="czrow"><button class="sw" role="switch" data-t="autosave" aria-label="Auto-save"></button><small>Resume from the menu with Continue game.</small></div>
 <button class="btn" id="czClose" style="margin-top:22px;width:100%">Done</button></div>`;
 document.body.appendChild(box);
+const czStyle=document.createElement("style");czStyle.textContent="#cz.gwin{padding:14px;overflow-y:auto;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom))}#cz.gwin>.czbox{width:min(720px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain;padding:clamp(18px,4vw,36px);text-align:left;border-radius:20px}#cz .seg{flex-wrap:wrap;gap:8px}#cz h3{margin-top:18px}";document.head.appendChild(czStyle);
 const open=document.createElement("button");open.id="czOpen";open.className="btn ghost profile-trigger";open.setAttribute("aria-label","Customize");open.title="Customize";open.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm0-6 1.1 2.2a7.8 7.8 0 0 1 1.8.7l2.4-.6 1.7 1.7-.6 2.4c.3.6.6 1.2.7 1.8l2.2 1.1v2.4l-2.2 1.1a7.8 7.8 0 0 1-.7 1.8l.6 2.4-1.7 1.7-2.4-.6a7.8 7.8 0 0 1-1.8.7L12 23l-1.1-2.2a7.8 7.8 0 0 1-1.8-.7l-2.4.6L5 19l.6-2.4a7.8 7.8 0 0 1-.7-1.8L2.7 13.7v-2.4l2.2-1.1a7.8 7.8 0 0 1 .7-1.8L5 6l1.7-1.7 2.4.6c.6-.3 1.2-.6 1.8-.7Z" transform="translate(-.7,-.7) scale(1.06)" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';document.body.appendChild(open);
 async function saveProfile(){
   const input=box.querySelector("#profileName"),msg=box.querySelector("#profileMsg"),name=input.value.trim();
@@ -89,7 +90,7 @@ box.onchange=async e=>{
     }catch(err){const msg=box.querySelector("#profileMsg");msg.textContent="Could not read that image. Try a PNG, JPG or WebP file."}
   }
 };
-open.onclick=()=>{paint();box.querySelector("#notifStatus").textContent="";box.classList.remove("hidden")};
+open.onclick=()=>{const opening=box.classList.contains("hidden");if(opening){paint();box.querySelector("#notifStatus").textContent="";box.classList.remove("hidden")}else box.classList.add("hidden")};
 document.documentElement.dataset.theme=get("theme")||"light";
 /* dice mode (lives in the game menu) */
 const D=document.getElementById("dmode"),H=document.getElementById("dhint"),DH={normal:"Fair dice.",furious:"Sixes come up much more, and numbers that capture come up less.",builder:"Numbers that capture come up more, and sixes are rarer."};
