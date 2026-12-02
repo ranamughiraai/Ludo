@@ -148,7 +148,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
 
 <main id="home" class="hidden">
   <header class="top">
-    <span class="brand">Ludo</span>
+    <span class="brand">Apna Ludo</span>
     <div class="who"><span class="avatar" id="avatar">?</span><span id="whoName"></span>
       <button class="btn ghost" id="logout" style="padding:8px 14px">Log out</button></div>
   </header>
@@ -160,8 +160,8 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
       <span class="dot"><i></i></span><b>Play the computer</b><span>Solo game against bots.</span></button>
     <button class="mode" style="--c:var(--jade)" data-mode="online" aria-pressed="false">
       <span class="dot"><i></i><i></i></span><b>Play online</b><span>Create a room and share the code.</span></button>
-    <button class="mode" style="--c:var(--red)" data-mode="team" aria-pressed="false">
-      <span class="dot"><i></i><i></i><i style="background:var(--amber)"></i><i style="background:var(--amber)"></i></span><b>Team up 2 vs 2</b><span>Partners sit opposite each other.</span></button>
+    <button class="mode" style="--c:var(--red)" data-mode="online-team" aria-pressed="false">
+      <span class="dot"><i></i><i></i><i style="background:var(--amber)"></i><i style="background:var(--amber)"></i></span><b>Play online 2 vs 2</b><span>Pair with a partner and invite the other team.</span></button>
   </div>
 
   <h2 class="sub">Players</h2>
@@ -193,12 +193,17 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
     <p class="msg" id="onlineNotice" role="status"></p>
     <div id="createJoin" class="online-create">
       <div class="online-option"><h3>Create a room</h3><p>Choose a room setup, then share its code.</p>
-        <label class="online-team"><input id="onlineTeam" type="checkbox"> Play as 2 vs 2 teams</label>
-        <button id="createRoomBtn" class="btn" type="button">Create room</button></div>
+        <div class="online-setup">
+        <h3>Room format</h3><div class="seg online-format"><button type="button" data-format="free" aria-pressed="true">Free for all</button><button type="button" data-format="team" aria-pressed="false">2 vs 2 teams</button></div>
+        <label id="onlinePlayerWrap">Players<select id="onlinePlayerCount"><option value="2">2 players</option><option value="3">3 players</option><option value="4" selected>4 players</option></select></label>
+        <h3>Dice and rules</h3><div id="onlineRuleOptions" class="online-rule-options"></div><button id="createRoomBtn" class="btn" type="button">Create room</button></div>
       <div class="online-option"><h3>Join a room</h3><p>Enter the six-character code from your friend.</p>
         <label>Room code<input id="joinCode" type="text" inputmode="text" maxlength="6" placeholder="A1B2C3" autocomplete="off"></label>
         <button id="joinRoomBtn" class="btn" type="button">Join room</button></div>
     </div>
+    <div id="onlineResumeChoice" class="online-option hidden"><h3>Game in progress</h3><p>Your seat is saved. Continue the match, or open a new room for a fresh game.</p><div class="room-actions"><button id="resumeOnlineBtn" class="btn" type="button">Continue game</button><button id="newOnlineBtn" class="btn ghost" type="button">Start new game</button></div></div>
+    <div class="online-option" id="onlinePeopleBox"><h3>Players online <span id="onlinePeopleCount" class="hint"></span></h3><ul id="onlinePeople" class="room-players"></ul></div>
+    <div id="inviteIncoming" class="online-option hidden"><h3>Game invitation</h3><p id="inviteText"></p><div class="room-actions"><button id="acceptInvite" class="btn" type="button">Join room</button><button id="declineInvite" class="btn ghost" type="button">Ignore</button></div></div>
     <div id="onlineLobby" class="hidden">
       <div class="room-summary"><div><span class="hint">ROOM CODE</span><strong id="roomCode">——</strong></div><button id="copyCode" class="btn ghost" type="button">Copy code</button><span id="roomMeta" class="hint"></span></div>
       <div class="online-columns">
@@ -214,7 +219,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
   </div>
 </section>
 <style>
-.online-panel{position:fixed;inset:0;z-index:30;background:rgba(18,19,28,.62);backdrop-filter:blur(10px);display:grid;place-items:center;padding:18px;overflow:auto}
+.online-setup{display:flex;flex-direction:column;gap:12px;margin:14px 0}.online-setup h3{margin-top:8px}.online-setup select{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px;color:var(--text)}.online-format{margin:0!important}.online-rule-options{display:grid;gap:8px}.online-rule-options .rule{padding:10px 12px}.online-people-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.online-people-row button{padding:7px 11px}.online-presence{color:var(--jade);font-size:12px}.online-panel{position:fixed;inset:0;z-index:30;background:rgba(18,19,28,.62);backdrop-filter:blur(10px);display:grid;place-items:center;padding:18px;overflow:auto}
 .online-card{width:min(100%,920px);max-height:min(92vh,900px);overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:26px;padding:clamp(18px,4vw,34px);box-shadow:0 28px 90px rgba(0,0,0,.28)}
 .online-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}.online-head h2{margin:0}.eyebrow{font-size:11px;letter-spacing:.14em;color:var(--gold);font-weight:800}
 .online-create,.online-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}.online-option{background:color-mix(in srgb,var(--bg) 74%,var(--panel));border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
@@ -363,7 +368,7 @@ const state={mode:"bot",players:4,rules:Object.fromEntries(RULES.map(r=>[r.id,r.
 
 function render(){document.querySelectorAll("#dcount button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.n==="2")===!!state.rules.double));
   document.querySelectorAll(".mode").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===state.mode));
-  const team=state.mode==="team";
+  const team=state.mode==="team"||state.mode==="online-team";
   if(team) state.players=4;
   document.querySelectorAll("#players button").forEach(b=>{
     b.setAttribute("aria-pressed",+b.dataset.n===state.players);
@@ -375,14 +380,14 @@ function render(){document.querySelectorAll("#dcount button").forEach(b=>b.setAt
       <button class="sw" role="switch" data-id="${r.id}" aria-label="${r.name}" aria-checked="${!!state.rules[r.id] && !locked}" ${locked?"disabled":""}></button></div>`;
   }).join("");
   const dice = state.rules.double ? "double dice" : "single die";
-  const label = {bot:"vs computer",online:"online room",team:"2 vs 2 teams"}[state.mode];
+  const label = {bot:"vs computer",online:"online room",team:"2 vs 2 teams","online-team":"online 2 vs 2 teams"}[state.mode];
   $("#summary").textContent=`${state.players} players, ${label}, ${dice}`;
 }
 $("#dcount").onclick=e=>{const b=e.target.closest("button");if(b){state.rules.double=b.dataset.n==="2";render()}};
-$("#modes").onclick=e=>{const b=e.target.closest(".mode"); if(b){state.mode=b.dataset.mode; render();}};
+$("#modes").onclick=e=>{const b=e.target.closest(".mode"); if(b){state.mode=b.dataset.mode;render();if(state.mode==="online"||state.mode==="online-team")Online.open(state.mode);}};
 $("#players").onclick=e=>{const b=e.target.closest("button"); if(b&&!b.disabled){state.players=+b.dataset.n; render();}};
 $("#rules").onclick=e=>{const b=e.target.closest(".sw"); if(b&&!b.disabled){state.rules[b.dataset.id]=!state.rules[b.dataset.id]; render();}};
-$("#startBtn").onclick=()=>{store.set("setup",state);if(state.mode==="online"){Online.open();return;}startGame();};
+$("#startBtn").onclick=()=>{store.set("setup",state);if(state.mode==="online"||state.mode==="online-team"){Online.open(state.mode);return;}startGame();};
 
 /* ---------- Restore session ---------- */
 (async()=>{
