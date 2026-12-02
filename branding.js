@@ -29,6 +29,9 @@
     #home .ludo-home-brand .ludo-brand-lockup img{width:34px!important;height:34px!important;border-radius:7px!important}
     #game .gtop .ludo-brand-lockup{font-weight:800;font-size:16px}
     #game .gtop .ludo-game-mark{width:28px!important;height:28px!important;border-radius:6px!important;vertical-align:middle}
+    #cz.gwin{z-index:10000!important;background:var(--bg)!important;backdrop-filter:none!important;opacity:1!important}
+    #cz.gwin>.czbox{position:relative;z-index:1}
+    body.customize-open #home{visibility:hidden!important;pointer-events:none!important}
     @media(max-width:680px){.wordmark .ludo-brand-mark{width:30px!important;height:30px!important}#home .ludo-home-brand{font-size:21px;margin:0 auto 10px}}
   `;
   document.head.appendChild(css);
@@ -55,4 +58,21 @@
   const favicon = document.querySelector('link[rel~="icon"]');
   if (favicon) favicon.href = logoUrl;
   document.title = "Ludo";
+  const appName = document.querySelector('meta[name="application-name"]');
+  if (appName) appName.content = "Ludo";
+
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let textNode;
+  while ((textNode = walker.nextNode())) {
+    if (/Apna\s+Ludo/i.test(textNode.nodeValue)) {
+      textNode.nodeValue = textNode.nodeValue.replace(/Apna\s+Ludo/gi, "Ludo");
+    }
+  }
+
+  const customize = document.querySelector("#cz");
+  if (customize) {
+    const syncCustomizeLayer = () => document.body.classList.toggle("customize-open", !customize.classList.contains("hidden"));
+    new MutationObserver(syncCustomizeLayer).observe(customize, { attributes: true, attributeFilter: ["class"] });
+    syncCustomizeLayer();
+  }
 })();
