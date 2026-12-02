@@ -23,7 +23,7 @@ function startGlobalPresence(){
  if(!user||globalChannel)return;
  globalChannel=sb.channel("apna-ludo-presence",{config:{presence:{key:user.id},broadcast:{self:false}}})
   .on("presence",{event:"sync"},renderOnlinePeople)
-  .on("broadcast",{event:"invite"},({payload})=>{if(payload?.to!==user.id)return;pendingInvite=payload;q("#inviteText").textContent=payload.fromName+" invited you to room "+payload.roomCode+".";q("#inviteIncoming").classList.remove("hidden")})
+  .on("broadcast",{event:"invite"},({payload})=>{if(payload?.to!==user.id)return;pendingInvite=payload;q("#inviteText").textContent=payload.fromName+" invited you to room "+payload.roomCode+".";q("#inviteIncoming").classList.remove("hidden");if("Notification"in window&&Notification.permission==="granted"){const note=new Notification("Apna Ludo game request",{body:payload.fromName+" invited you to play. Room "+payload.roomCode});note.onclick=()=>{window.focus();note.close()}}})
   .subscribe(status=>{if(status==="SUBSCRIBED")globalChannel.track({user_id:user.id,username:username(),avatar:user.user_metadata?.avatar||""})});
 }
 function renderOnlinePeople(){
@@ -32,7 +32,7 @@ function renderOnlinePeople(){
  q("#onlinePeopleCount").textContent=items.length+" online";
  window.setOnlinePlayerCount?.(items.length);
  if(!host)return;host.replaceChildren();
- items.forEach(p=>{const li=document.createElement("li");li.className="online-people-row";const label=document.createElement("span");label.textContent=(p.avatar?p.avatar+" ":"")+p.username;const online=document.createElement("small");online.className="online-presence";online.textContent="Online";li.append(label,online);if(room?.status==="waiting"&&globalChannel){const invite=document.createElement("button");invite.className="btn ghost";invite.type="button";invite.textContent="Invite";invite.onclick=async()=>{const {error}=await globalChannel.send({type:"broadcast",event:"invite",payload:{to:p.user_id,roomCode:room.code,fromName:username(),fromAvatar:user?.user_metadata?.avatar||""}});show(error?error.message:"Invitation sent.",!error)};li.appendChild(invite)}host.appendChild(li)});
+ items.forEach(p=>{const li=document.createElement("li");li.className="online-people-row";const label=document.createElement("span");label.textContent=(p.avatar?p.avatar+" ":"")+p.username;const online=document.createElement("small");online.className="online-presence";online.textContent="Online";li.append(label,online);if(globalChannel){const invite=document.createElement("button");invite.className="btn ghost";invite.type="button";invite.textContent=room?.status==="waiting"?"Invite":"Request";invite.onclick=async()=>{const targetId=p.user_id;invite.disabled=true;invite.textContent="Sending…";if(room?.status==="playing"){show("Finish your current game before sending a new request.");invite.disabled=false;invite.textContent="Request";return}if(room?.status!=="waiting"){const created=await create();if(!created||room?.status!=="waiting"){invite.disabled=false;invite.textContent="Request";return}}const {error}=await globalChannel.send({type:"broadcast",event:"invite",payload:{to:targetId,roomCode:room.code,fromName:username(),fromAvatar:user?.user_metadata?.avatar||""}});show(error?error.message:"Game request sent to "+(p.username||"player")+".",!error);invite.disabled=false;invite.textContent="Invite"};li.appendChild(invite)}host.appendChild(li)});
  if(!items.length){const li=document.createElement("li");li.textContent="No other players online right now.";host.appendChild(li)}
 }
 function open(mode){
@@ -52,8 +52,9 @@ async function create(){
   const settings={rules:{...state.rules},diceMode:state.dmode||"normal"};
   show("Creating room…");
   const {data,error}=await sb.rpc("ludo_create_room",{p_player_limit:limit,p_is_team:team,p_settings:settings});
-  if(error){show(error.message);return}
+  if(error){show(error.message);return false}
   await setRoom(data.room_id,data.seat);
+  return true;
 }
 async function join(){
   if(!user){show("Log in first.");return}
