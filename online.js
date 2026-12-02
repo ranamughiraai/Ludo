@@ -64,14 +64,16 @@ async function join(){
   show("Joining room…");
   let timer;
   try{
-    const result=await Promise.race([
-      sb.rpc("ludo_join_room",{p_code:code}),
+    const joining=(async()=>{
+      const result=await sb.rpc("ludo_join_room",{p_code:code});
+      if(result.error)throw result.error;
+      if(!result.data?.room_id||result.data.seat==null)throw new Error("The room did not return a valid player seat. Please ask for a fresh invite.");
+      return await setRoom(result.data.room_id,result.data.seat);
+    })();
+    const joined=await Promise.race([
+      joining,
       new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("The room is taking too long to respond. Check your connection and try again.")),18000)})
     ]);
-    clearTimeout(timer);
-    if(result.error)throw result.error;
-    if(!result.data?.room_id||result.data.seat==null)throw new Error("The room did not return a valid player seat. Please ask for a fresh invite.");
-    const joined=await setRoom(result.data.room_id,result.data.seat);
     if(!joined)return false;
     return true;
   }catch(error){show(error?.message||"Could not join the room. Try again.");return false}
@@ -242,7 +244,7 @@ q("#onlineClose").onclick=()=>{if(room?.status==="playing"){if(window.showExisti
 q("#createRoomBtn").onclick=create;q("#joinRoomBtn").onclick=join;q("#readyBtn").onclick=toggleReady;
 q("#savedRoomBtn").onclick=()=>{const saved=localStorage.getItem("ludo_room_id");if(saved)restore(saved,true)};
 q("#newOnlineBtn").onclick=()=>{closeChannel();room=null;players=[];seat=null;version=0;started=false;q("#onlineResumeChoice").classList.add("hidden");q("#createJoin").classList.remove("hidden");renderSetup();show("Your previous match stays saved. Create a new room to start fresh.",true)};
-q("#acceptInvite").onclick=async()=>{if(!pendingInvite)return;const code=pendingInvite.roomCode;togglePanel(true);q("#createJoin").classList.add("invite-join-only");q("#onlineCreateRoomCard").classList.add("hidden");q("#onlineJoinRoomCard").classList.remove("hidden");q("#onlinePeopleBox").classList.add("hidden");q("#savedRoomBtn").classList.add("hidden");q("#createJoin").classList.remove("hidden");q("#joinCode").value=code;const accepted=await join();if(accepted){pendingInvite=null;q("#inviteIncoming").classList.add("hidden")}else{q("#inviteIncoming").classList.remove("hidden")}};q("#declineInvite").onclick=()=>{pendingInvite=null;q("#inviteIncoming").classList.add("hidden")};
+q("#acceptInvite").onclick=async()=>{if(!pendingInvite)return;const button=q("#acceptInvite"),code=pendingInvite.roomCode;button.disabled=true;button.textContent="Joining…";togglePanel(true);q("#createJoin").classList.add("invite-join-only");q("#onlineCreateRoomCard").classList.add("hidden");q("#onlineJoinRoomCard").classList.remove("hidden");q("#onlinePeopleBox").classList.add("hidden");q("#savedRoomBtn").classList.add("hidden");q("#createJoin").classList.remove("hidden");q("#joinCode").value=code;const accepted=await join();button.disabled=false;button.textContent="Join room";if(accepted){pendingInvite=null;q("#inviteIncoming").classList.add("hidden")}else{q("#inviteIncoming").classList.remove("hidden")}};q("#declineInvite").onclick=()=>{pendingInvite=null;q("#inviteIncoming").classList.add("hidden")};
 q("#startOnlineBtn").onclick=startRoom;q("#leaveRoomBtn").onclick=leaveRoom;
 q("#copyCode").onclick=async()=>{try{await navigator.clipboard.writeText(room.code);show("Room code copied.",true)}catch(e){show("Room code: "+room.code)}};
 q("#chatForm").addEventListener("submit",sendMessage);q("#gameChatForm").addEventListener("submit",sendMessage);
