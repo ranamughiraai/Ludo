@@ -371,6 +371,7 @@ const state={mode:null,players:4,rules:Object.fromEntries(RULES.map(r=>[r.id,r.o
 function render(){
   $("#gameSetup").classList.toggle("hidden",!state.mode);
   const online=state.mode==="online"||state.mode==="online-team";
+  $("#startBtn").textContent=online?"Get Started":"Start game";
   $("#onlineFormatHome").classList.toggle("hidden",!online);
   document.querySelectorAll("[data-home-format]").forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.homeFormat==="team")=== (state.mode==="online-team"))));
   document.querySelectorAll("#dcount button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.n==="2")===!!state.rules.double));
