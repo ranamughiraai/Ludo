@@ -216,7 +216,7 @@ q("#copyCode").onclick=async()=>{try{await navigator.clipboard.writeText(room.co
 q("#chatForm").addEventListener("submit",sendMessage);q("#gameChatForm").addEventListener("submit",sendMessage);
 q("#joinCode").addEventListener("input",e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-F0-9]/g,"").slice(0,6)});
 q("#returnOnlineGame").onclick=()=>{if(window.showExistingOnlineGame)window.showExistingOnlineGame()};
-q("#newOnlineBtn").onclick=()=>{closeChannel();room=null;players=[];seat=null;version=0;started=false;localStorage.removeItem("ludo_room_id");q("#onlineResumeChoice").classList.add("hidden");q("#createJoin").classList.remove("hidden");q("#onlineTeam").disabled=false;renderSetup();show("Previous match remains saved. Create a new room for a fresh game.",true)};
+room=null;players=[];seat=null;version=0;started=false;localStorage.removeItem("ludo_room_id");q("#onlineResumeChoice").classList.add("hidden");q("#createJoin").classList.remove("hidden");q("#onlineTeam").disabled=false;renderSetup();show("Previous match remains saved. Create a new room for a fresh game.",true)};
 window.Online={open,localSeat,isTeam,currentSeats,playerName,publishGameState,profileUpdated,showLobby:()=>togglePanel(true),room:()=>room,seat:localSeat};
 sb?.auth.getUser().then(({data})=>{if(data?.user){user=data.user;startGlobalPresence()}});
 })();
