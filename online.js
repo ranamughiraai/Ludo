@@ -1,5 +1,5 @@
 (()=> {
-let room=null,players=[],user=null,seat=null,channel=null,globalChannel=null,version=0,started=false,unread=0,pendingInvite=null;
+let room=null,players=[],user=null,seat=null,channel=null,globalChannel=null,version=0,started=false,unread=0,pendingInvite=null,presenceRetries=0;
 const q=s=>document.querySelector(s),panel=q("#onlinePanel");
 const invitePopup=q("#inviteIncoming");invitePopup.classList.add("invite-popover");document.body.appendChild(invitePopup);
 const show=(text,ok=false)=>{const e=q("#onlineNotice");e.textContent=text;e.className="msg"+(ok?" ok":"");};
@@ -38,8 +38,14 @@ function startGlobalPresence(){
   .on("presence",{event:"sync"},renderOnlinePeople)
   .on("broadcast",{event:"invite"},({payload})=>{if(payload?.to!==user.id)return;pendingInvite=payload;q("#inviteText").textContent=payload.fromName+" invited you to room "+payload.roomCode+".";q("#inviteIncoming").classList.remove("hidden");if("Notification"in window&&Notification.permission==="granted"){const note=new Notification("Apna Ludo game request",{body:payload.fromName+" invited you to play. Room "+payload.roomCode});note.onclick=()=>{window.focus();note.close()}}})
   .subscribe((status,err)=>{
-   if(status==="SUBSCRIBED"){globalChannel.track({user_id:user.id,username:username(),avatar:user.user_metadata?.avatar||""}).then(result=>{if(result!=="ok"&& !panel.classList.contains("hidden"))show("Could not publish your online status ("+result+").")}).catch(error=>{if(!panel.classList.contains("hidden"))show(error?.message||"Could not publish your online status.")})}
-   else if(["TIMED_OUT","CHANNEL_ERROR"].includes(status)){window.setOnlinePlayerCount?.(0);if(user&&!panel.classList.contains("hidden"))show("Live player connection failed: "+(err?.message||status)+". Check your mobile data or Wi-Fi and retry.")}
+   if(status==="SUBSCRIBED"){
+    presenceRetries=0;
+    globalChannel.track({user_id:user.id,username:username(),avatar:user.user_metadata?.avatar||""}).then(result=>{if(result!=="ok"&& !panel.classList.contains("hidden"))show("Could not publish your online status ("+result+").")}).catch(error=>{if(!panel.classList.contains("hidden"))show(error?.message||"Could not publish your online status.")})
+   }else if(["TIMED_OUT","CHANNEL_ERROR"].includes(status)){
+    window.setOnlinePlayerCount?.(0);if(user&&!panel.classList.contains("hidden"))show("Live player connection failed: "+(err?.message||status)+". Check your mobile data or Wi-Fi and retry.");
+    const failed=globalChannel;globalChannel=null;
+    if(failed&&presenceRetries<3){const wait=1000*Math.pow(2,presenceRetries++);setTimeout(()=>sb.removeChannel(failed).then(()=>{if(user&&!globalChannel)startGlobalPresence()}),wait)}
+   }
   });
 }
 function renderOnlinePeople(){
@@ -123,7 +129,7 @@ async function setRoom(id,mySeat,promptResume=false){
     .on("postgres_changes",{event:"*",schema:"public",table:"ludo_room_state",filter:"room_id=eq."+id},payload=>receiveState(payload.new))
     .on("presence",{event:"sync"},()=>renderPlayers())
     .on("broadcast",{event:"game_animation"},({payload})=>{if(!payload)return;if(payload.kind==="roll"){if(window.playRemoteRoll)window.playRemoteRoll(payload.seat)}else if(window.applyRemoteAnimation)window.applyRemoteAnimation(payload)});
-  channel.subscribe(async status=>{if(status==="SUBSCRIBED"){await channel.track({user_id:user.id,seat,username:username()});await loadMessages();}});
+  channel.subscribe(async(status,err)=>{if(status==="SUBSCRIBED"){try{await channel.track({user_id:user.id,seat,username:username()});await loadMessages()}catch(error){show(error?.message||"Connected to the room, but chat could not be loaded.")}}else if(["TIMED_OUT","CHANNEL_ERROR"].includes(status)){show("Room live connection failed: "+(err?.message||status)+". Check mobile data or Wi-Fi and reconnect.")}});
   renderRoom();renderOnlinePeople();
   if(room.status==="playing"){
     const saved=await sb.from("ludo_room_state").select("version,game_state").eq("room_id",room.id).maybeSingle();
