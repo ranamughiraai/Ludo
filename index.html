@@ -326,8 +326,8 @@ function showRecovery(){
 let recoveryActive=location.hash.includes("type=recovery") || new URLSearchParams(location.search).get("type")==="recovery";
 if(sb) sb.auth.onAuthStateChange((event,session)=>{
   if(event==="PASSWORD_RECOVERY"){recoveryActive=true;showRecovery();return}
-  if(session?.user) setTimeout(()=>restoreAuthSession(session.user),0);
-  else if(event==="SIGNED_OUT"){activeAuthId="";window.LudoAuthUser=null}
+  if(session?.user){window.LudoAccessToken=session.access_token||window.LudoAccessToken||"";setTimeout(()=>restoreAuthSession(session),0)}
+  else if(event==="SIGNED_OUT"){activeAuthId="";window.LudoAuthUser=null;window.LudoAccessToken=""}
 });
 if(recoveryActive) showRecovery();
 $("#tabIn").onclick=()=>setTab("in"); $("#tabUp").onclick=()=>setTab("up");
@@ -356,11 +356,11 @@ $("#authForm").addEventListener("submit", async e=>{
         const {data,error}=await sb.auth.signUp({email,password:pw,options:{data:{username:name}}});
         if(error) throw error;
         if(!data.session){ say("Account created. Check your email to confirm, then log in.",true); setTab("in"); return; }
-        window.LudoAuthUser=data.user;enter(name,data.user.user_metadata?.avatar);
+        window.LudoAuthUser=data.user;window.LudoAccessToken=data.session?.access_token||"";enter(name,data.user.user_metadata?.avatar);
       } else {
         const {data,error}=await sb.auth.signInWithPassword({email,password:pw});
         if(error) throw error;
-        window.LudoAuthUser=data.user;enter(data.user.user_metadata?.username || email.split("@")[0],data.user.user_metadata?.avatar);
+        window.LudoAuthUser=data.user;window.LudoAccessToken=data.session?.access_token||"";enter(data.user.user_metadata?.username || email.split("@")[0],data.user.user_metadata?.avatar);
       }
     } else {
       const users=store.get("users")||{};
@@ -382,7 +382,9 @@ $("#forgot").onclick=async e=>{e.preventDefault();const em=$("#email").value.tri
 $("#guest").onclick=()=>enter("Guest"+Math.floor(100+Math.random()*900));
 
 window.updateProfileBadge=()=>{const name=window.LudoProfileName||"Player",avatar=window.LudoProfileAvatar||window.PR?.avatar||"🙂";$("#whoName").textContent=name;const av=$("#avatar");if(avatar.startsWith("data:image/")){const img=document.createElement("img");img.src=avatar;img.alt="";av.replaceChildren(img)}else av.textContent=avatar;const email=window.LudoAuthUser?.email;$("#profileEmail").textContent=email||"Player profile"};
-function restoreAuthSession(user){
+function restoreAuthSession(session){
+  const user=session?.user||session;
+  if(session?.access_token)window.LudoAccessToken=session.access_token;
   if(!user||recoveryActive||mode==="recover"||activeAuthId===user.id)return;
   activeAuthId=user.id;window.LudoAuthUser=user;
   enter(user.user_metadata?.username||user.email?.split("@")[0]||"Player",user.user_metadata?.avatar);
@@ -409,7 +411,7 @@ document.addEventListener("click",e=>{if(!e.target.closest(".profile-menu-wrap")
 $("#logout").onclick=async()=>{
   $("#profileMenu").classList.add("hidden");$("#profileToggle").setAttribute("aria-expanded","false");
   if(sb) await sb.auth.signOut();
-  window.LudoProfileName="";window.LudoProfileAvatar="";window.LudoAuthUser=null;activeAuthId="";
+  window.LudoProfileName="";window.LudoProfileAvatar="";window.LudoAuthUser=null;window.LudoAccessToken="";activeAuthId="";
   store.set("session",null);
   $("#home").classList.add("hidden"); $("#auth").classList.remove("hidden");
 };
@@ -496,7 +498,7 @@ $("#startBtn").onclick=()=>{if(!state.mode)return;store.set("setup",state);if(st
   if(sb){
     const {data,error}=await sb.auth.getSession();
     if(error){console.warn("Could not restore the saved Apna Ludo session.",error);return}
-    if(data.session)restoreAuthSession(data.session.user);
+    if(data.session)restoreAuthSession(data.session);
   }else{const s=store.get("session");if(s&&s.name)enter(s.name)}
 })();
 </script>
