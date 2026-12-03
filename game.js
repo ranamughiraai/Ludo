@@ -84,6 +84,7 @@ S.innerHTML=`<div class="gtop"><button class="btn ghost icon-action" id="gBack" 
 <aside id="gameChatDrawer" class="game-chat-drawer hidden"><header><b>Room chat</b><button id="closeGameChat" class="btn ghost icon-action" type="button" aria-label="Close chat" title="Close chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button></header><div id="gameChatMessages" class="chat-messages" aria-live="polite"></div><form id="gameChatForm" class="chat-form"><input id="gameChatInput" type="text" maxlength="500" placeholder="Write a message…" autocomplete="off"><button class="btn" type="submit" aria-label="Send message" title="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5 16-3-6-8-2Zm8 2 4-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form><small class="chat-error" role="alert"></small></aside>
 <div class="gwin hidden" id="gWin"><div><h2 id="gWinT"></h2><button class="btn" id="gAgain">Play again</button><button class="btn ghost" id="gMenu">Menu</button></div></div>`;
 document.body.appendChild(S);
+const oneDieBtn=document.createElement("button");oneDieBtn.id="gOneDie";oneDieBtn.className="btn ghost";oneDieBtn.textContent="Use one die only";oneDieBtn.hidden=true;oneDieBtn.style.cssText="padding:8px 16px;font-size:14px;margin:0 6px";q("#gPair").parentElement.appendChild(oneDieBtn);
 
 /* ---------- Rules ---------- */
 const partner=(a,b)=>G.team&&a!==b&&a%2===b%2;
@@ -119,7 +120,10 @@ function moves(seat,d){
         const m=one(o,i,d/2);if(m&&m.t<=50){m.pair=true;m.j=j;m.cap=enemyAt(o,m.t,false,true);out.push(m)}}}}
   return out;
 }
-const availDice=seat=>G.dice.map((d,i)=>i).filter(i=>!G.used[i]&&moves(seat,G.dice[i]).length);
+function singleDieEligible(seat){if(!G.rules.double||G.dice.length<2)return true;const owners=G.team&&done(seat)?[(seat+2)%4]:[seat];return owners.every(o=>G.p[o].every(p=>p>=51&&p<=56))}
+function canPlayOtherDie(seat,m,di,other){const old={p:G.p,k:G.k,killed:G.killed,lock:G.lock};G.p=G.p.map(a=>a.slice());G.k=G.k.map(a=>a.slice());G.killed=G.killed.slice();const arr=G.p[m.o],ids=m.pair?[m.i,m.j]:[m.i],d=G.dice[di];if(arr[m.i]<0)arr[m.i]=0;else for(let n=0;n<(m.pair?d/2:d);n++)ids.forEach(x=>{arr[x]=m.loop?(arr[x]+1)%52:arr[x]+1});if(m.loop)ids.forEach(x=>G.k[m.o][x]=true);if(m.enterHome)ids.forEach(x=>G.k[m.o][x]=false);if(m.cap?.length){m.cap.forEach(([s,i])=>{G.p[s][i]=-1;G.k[s][i]=false});if(!G.killed[m.o]){G.killed[m.o]=true;G.k[m.o].forEach((kk,x)=>{if(kk&&!ids.includes(x)){arr[x]=Math.min(arr[x],50);G.k[m.o][x]=false}})}if(G.rules.stay)G.lock=m.o+"-"+m.i}const ok=moves(seat,G.dice[other]).length>0;G.p=old.p;G.k=old.k;G.killed=old.killed;G.lock=old.lock;return ok}
+function legalMoves(seat,di){const ms=moves(seat,G.dice[di]);if(!G.rules.double||G.dice.length<2||singleDieEligible(seat)||G.used.some(Boolean))return ms;const other=1-di;return ms.filter(m=>canPlayOtherDie(seat,m,di,other))}
+const availDice=seat=>G.dice.map((d,i)=>i).filter(i=>!G.used[i]&&legalMoves(seat,i).length);
 const capNums=seat=>[1,2,3,4,5,6].filter(d=>moves(seat,d).some(m=>m.cap.length));
 function dieVal(seat){
   const md=G.rules.dmode;
@@ -141,8 +145,9 @@ function draw(){
   const A=q("#arena");A.querySelectorAll(".corner").forEach(e=>e.remove());const area=["1/1","1/2","3/2","3/1"];
   G.seats.forEach(s=>{const c=document.createElement("div");c.className="corner p"+s;c.id="cn"+s;c.style.cssText=`--c:${COL[s]}`;
     c.innerHTML=`<span class="av">${s===G.mySeat?(P().avatar||"🙂"):["","🦊","🐼","🐯"][s]}</span><b>${label(s)}</b><small class="ks" id="ks${s}" title="Kills and times captured"></small><div class="cd"><button class="die red" data-s="${s}" data-k="0" id="gd${s}_0" aria-label="Die 1"></button><button class="die blue" data-s="${s}" data-k="1" id="gd${s}_1" aria-label="Die 2"></button></div>`
-      ;A.appendChild(c)});stats();
+      ;A.appendChild(c)});stats();showRanks();
 }
+function showRanks(){if(!G?.finishOrder)return;G.seats.forEach(s=>{const c=q("#cn"+s);if(!c)return;const i=G.finishOrder.indexOf(rankKey(s));if(i<0)return;let b=c.querySelector(".rank-badge");if(!b){b=document.createElement("span");b.className="rank-badge";b.style.cssText="position:absolute;z-index:8;top:-9px;right:-8px;padding:4px 8px;border-radius:999px;background:linear-gradient(135deg,#fff2a8,#e8a928);color:#352100;font-size:11px;font-weight:900;box-shadow:0 3px 10px #0003;border:1px solid #fff";c.appendChild(b)}b.textContent=["1ST","2ND","3RD"][i]||`${i+1}TH`})}
 function stats(){G.stats=G.stats||[0,1,2,3].map(()=>({k:0,d:0}));G.seats.forEach(s=>{const e=q("#ks"+s);if(e)e.textContent=`⚔ ${G.stats[s].k}   ☠ ${G.stats[s].d}`})}
 function react(s,em){const c=q("#cn"+s);if(!c)return;const x=document.createElement("span");x.className="rx";x.textContent=em;c.appendChild(x);setTimeout(()=>x.remove(),1950)}
 function xy(s,i,p){
@@ -165,10 +170,11 @@ function paintDice(){
   document.querySelectorAll(".corner").forEach(c=>c.classList.toggle("on",+c.id.slice(2)===cur));
 }
 const activeSeat=()=>G.seats[G.turn];
-const cand=()=>moves(activeSeat(),G.dice[G.sel]).filter(m=>!!m.pair===G.pairMode);
+const cand=()=>legalMoves(activeSeat(),G.sel).filter(m=>!!m.pair===G.pairMode);
 function hl(){
-  document.querySelectorAll(".pc.can").forEach(e=>e.classList.remove("can"));const pb=q("#gPair"),seat=activeSeat();
-  if(G.phase==="move"&&isHumanSeat(seat)){const all=moves(seat,G.dice[G.sel]),hasP=all.some(m=>m.pair);
+  document.querySelectorAll(".pc.can").forEach(e=>e.classList.remove("can"));const pb=q("#gPair"),seat=activeSeat(),one=q("#gOneDie");
+  one.hidden=!(G.phase==="move"&&isHumanSeat(seat)&&G.rules.double&&G.dice.length===2&&!G.used.some(Boolean)&&singleDieEligible(seat)&&availDice(seat).length>1);
+  if(G.phase==="move"&&isHumanSeat(seat)){const all=legalMoves(seat,G.sel),hasP=all.some(m=>m.pair);
     if(!hasP)G.pairMode=false;else if(!all.some(m=>!m.pair))G.pairMode=true;
     pb.hidden=!hasP;pb.textContent="Move stack together: "+(G.pairMode?"on":"off");
     cand().forEach(m=>{G.el[m.o][m.i].classList.add("can");if(m.pair)G.el[m.o][m.j].classList.add("can")})}
@@ -253,10 +259,10 @@ function score(m){
 function pick(){
   const g=G,seat=G.seats[G.turn],av=availDice(seat);
   if(G.online&&seat!==G.mySeat)return;
-  if(!isHumanSeat(seat)){let best=null;av.forEach(di=>moves(seat,G.dice[di]).forEach(m=>{const sc=score(m);if(!best||sc>best.sc)best={sc,m,di}}));
+    if(!isHumanSeat(seat)){let best=null;av.forEach(di=>legalMoves(seat,di).forEach(m=>{const sc=score(m);if(!best||sc>best.sc)best={sc,m,di}}));
     sleep(550).then(()=>{if(g===G&&!g.over)play(seat,best.m,best.di)});return}
   if(!av.includes(G.sel))G.sel=av[0];
-  const all=av.flatMap(di=>moves(seat,G.dice[di]).map(m=>[m,di]));
+  const all=av.flatMap(di=>legalMoves(seat,di).map(m=>[m,di]));
   hl();setMsg((G.team&&done(seat)?"Playing for your partner. ":"")+(seat===G.mySeat?"Tap a glowing piece":label(seat)+": tap a glowing piece")+(av.length>1?", or tap a die to switch.":"."));
   if(all.length===1){
     G.sel=all[0][1];hl();sleep(550).then(()=>{if(g===G&&!g.over&&G.phase==="move")play(seat,all[0][0],all[0][1])})}
@@ -317,7 +323,7 @@ q("#arena").onclick=e=>{
 };
 const menu=()=>{if(G?.online){S.classList.add("hidden");q("#gWin").classList.add("hidden");Online.showLobby();return}G=null;cont();S.classList.add("hidden");q("#gWin").classList.add("hidden");q("#czOpen")?.classList.remove("hidden");q("#home").classList.remove("hidden")};
 q("#gBack").onclick=menu;q("#gMenu").onclick=menu;q("#gAgain").onclick=()=>G?.online?toast("Create a new online room to play again."):startGame();
-q("#gPair").onclick=()=>{if(G&&!G.over&&!G.syncPending){G.pairMode=!G.pairMode;hl()}};q("#gChat").onclick=()=>{q("#gameChatDrawer").classList.toggle("hidden");if(!q("#gameChatDrawer").classList.contains("hidden")&&window.markChatRead)window.markChatRead()};q("#closeGameChat").onclick=()=>q("#gameChatDrawer").classList.add("hidden");q("#contBtn").onclick=resume;q("#gFs").onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
+q("#gPair").onclick=()=>{if(G&&!G.over&&!G.syncPending){G.pairMode=!G.pairMode;hl()}};q("#gOneDie").onclick=()=>{if(!G||G.phase!=="move"||G.syncPending)return;const av=availDice(activeSeat());if(!av.length)return;if(!av.includes(G.sel))G.sel=av[0];G.used=G.used.map((u,i)=>u||i!==G.sel);hl();setMsg("One die selected. Move a highlighted piece.")};q("#gChat").onclick=()=>{q("#gameChatDrawer").classList.toggle("hidden");if(!q("#gameChatDrawer").classList.contains("hidden")&&window.markChatRead)window.markChatRead()};q("#closeGameChat").onclick=()=>q("#gameChatDrawer").classList.add("hidden");q("#contBtn").onclick=resume;q("#gFs").onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
 window.playRemoteRoll=(seat)=>{if(!G?.online||seat===G.mySeat||G.seats[G.turn]!==seat)return;sfx("roll");[0,1].forEach(k=>{const e=q(`#gd${seat}_${k}`);if(!e)return;e.classList.remove("rolling");void e.offsetWidth;e.classList.add("rolling")});let n=0;const timer=setInterval(()=>{if(!G?.online||G.seats[G.turn]!==seat||n++>6){clearInterval(timer);return}[0,1].forEach(k=>{const e=q(`#gd${seat}_${k}`);if(e&&k<(G.rules.double?2:1))paint(e,rnd())})},85);setTimeout(()=>[0,1].forEach(k=>q(`#gd${seat}_${k}`)?.classList.remove("rolling")),760)};
 window.applyRemoteAnimation=(frame)=>{if(!G?.online||!frame?.state||frame.seq<=remoteAnimationSeq)return;const actor=frame.state.seats[frame.state.turn];if(actor===G.mySeat)return;remoteAnimationSeq=frame.seq;const localSeat=G.mySeat,localColor=G.my,els=G.el,version=G.version;G={...frame.state,online:true,mySeat:localSeat,my:localColor,el:els,version,syncPending:false};G.seats.forEach(seat=>G.el[seat]?.forEach(e=>e.classList.remove("poof")));layout();if(frame.piece){const e=G.el[frame.piece[0]]?.[frame.piece[1]];if(e){e.classList.remove("hop");void e.offsetWidth;e.classList.add("hop")}if(frame.sound)sfx(frame.sound)}if(frame.kind==="capture"&&frame.victims)frame.victims.forEach(([seat,piece])=>{const e=G.el[seat]?.[piece];if(e)e.classList.add("poof");burst(xy(seat,piece,G.p[seat][piece]),"💥")});paintDice();hl()};
 window.applyOnlineSnapshot=(data,version)=>{if(!G?.online||!data)return;if(version<=G.version)return;const localSeat=G.mySeat,localColor=G.my;G={...data,online:true,mySeat:localSeat,my:localColor,version,syncPending:false};draw();layout();if(G.over){checkWin();return}if(G.seats[G.turn]===G.mySeat){if(G.phase==="busy")setTimeout(()=>{if(G&&G.online&&G.phase==="busy"&&G.seats[G.turn]===G.mySeat)startTurn()},450);else if(G.phase==="move")pick();else if(G.phase==="roll"){hl();setMsg("Your turn. Tap a die to roll.")}}else{hl();setMsg(label(G.seats[G.turn])+" is playing…")}};
