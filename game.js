@@ -88,8 +88,10 @@ document.body.appendChild(S);
 /* ---------- Rules ---------- */
 const partner=(a,b)=>G.team&&a!==b&&a%2===b%2;
 const done=s=>G.p[s].every(p=>p===56);
+const rankKey=s=>G.team?"team-"+(s%2):"seat-"+s;
+const rankText=s=>{const i=(G.finishOrder||[]).indexOf(rankKey(s));return i<0?"":" · "+(["1st","2nd","3rd"][i]||`${i+1}th`)};
 const isHumanSeat=s=>G.online?s===G.mySeat:(G.humanSeats||[G.mySeat]).includes(s);
-const label=s=>G.online?((s===G.mySeat?"You · ":"")+((G.team&&s!==G.mySeat&&partner(G.mySeat,s))?"Partner":Online.playerName(s))+(G.team?` (Team ${s%2?"B":"A"})`:"")):((s===0?"You":isHumanSeat(s)?"Player "+(s+1):"Bot "+NAMES[s])+(G.team?` (Team ${s%2?"B":"A"})`:""));
+const label=s=>{const name=G.online?((s===G.mySeat?"You · ":"")+((G.team&&s!==G.mySeat&&partner(G.mySeat,s))?"Partner":Online.playerName(s))+(G.team?` (Team ${s%2?"B":"A"})`:"")):((s===0?"You":isHumanSeat(s)?"Player "+(s+1):"Bot "+NAMES[s])+(G.team?` (Team ${s%2?"B":"A"})`:""));const i=(G.finishOrder||[]).indexOf(rankKey(s));return name+(i<0?"":" · "+(["1st","2nd","3rd"][i]||`${i+1}th`))};
 function enemyAt(o,t,loop,pair){
   if(t<0||(t>50&&!loop))return[];const a=(OFF[o]+t)%52;if(SAFE.has(a))return[];const r=[];
   for(const s of G.seats){if(s===o||partner(s,o))continue;const hit=[];
@@ -101,10 +103,11 @@ function one(o,i,d){
   const p=G.p[o][i];
   if(p<0)return d===6?{o,i,t:0,cap:enemyAt(o,0,false,false)}:null;
   if(p===56)return null;
-  let t=p+d,loop=false;
-  if(G.k[o][i]||(G.rules.killHome&&!G.killed[o]&&p+d>50)){t=(p+d)%52;loop=true}
+  let t=p+d,loop=false,enterHome=false;
+  if(G.k[o][i]){if(G.killed[o]&&p+d>50&&p+d<=56)enterHome=true;else{t=(p+d)%52;loop=true}}
+  else if(G.rules.killHome&&!G.killed[o]&&p+d>50){t=(p+d)%52;loop=true}
   else if(t>56)return null;
-  return{o,i,t,loop,cap:enemyAt(o,t,loop,false)};
+  return{o,i,t,loop,enterHome,cap:enemyAt(o,t,loop,false)};
 }
 function moves(seat,d){
   const out=[],owners=G.team&&done(seat)&&!G.online?[(seat+2)%4]:[seat];
@@ -179,13 +182,13 @@ function startGame(){
   const seats=online?Online.currentSeats():n===2?[0,2]:n===3?[0,1,2]:[0,1,2,3];
   const humans=online?[Online.localSeat()]:(team?((+st.humans===2&&st.teamHumanLayout==="same"?[0,2]:[0,1,2,3]).slice(0,Math.max(1,Math.min(4,+st.humans||1)))):seats.slice(0,Math.max(1,Math.min(seats.length,+st.humans||1))));
   animationSeq=0;remoteAnimationSeq=0;
-  G={online,mySeat:online?Online.localSeat():0,humanSeats:humans,version:0,syncPending:false,seats,team,rules:{...st.rules,dmode:st.dmode||"normal"},p:[0,1,2,3].map(()=>[-1,-1,-1,-1]),
+  G={online,mySeat:online?Online.localSeat():0,humanSeats:humans,version:0,syncPending:false,seats,team,finishOrder:[],rules:{...st.rules,dmode:st.dmode||"normal"},p:[0,1,2,3].map(()=>[-1,-1,-1,-1]),
      k:[0,1,2,3].map(()=>[0,0,0,0].map(()=>false)),killed:[false,false,false,false],last:[],stats:[0,1,2,3].map(()=>({k:0,d:0})),turn:0,dice:[],used:[],sel:0,phase:"busy",bonus:false,lock:null,over:false,pairMode:false};
   q("#home").classList.add("hidden");q("#czOpen")?.classList.add("hidden");S.classList.remove("hidden");q("#gWin").classList.add("hidden");
   G.my=P().my||0;setColors(G.online?0:G.my);window.scrollTo(0,0);draw();applyPrefs();layout();startTurn();
 }
 function startTurn(){
-  const g=G,seat=G.seats[G.turn];G.dice=[];G.used=[];G.sel=0;G.phase="busy";G.pairMode=false;save();hl();
+  const g=G,seat=G.seats[G.turn];if(done(seat)){next();return}G.dice=[];G.used=[];G.sel=0;G.phase="busy";G.pairMode=false;save();hl();
   if(isHumanSeat(seat)){G.phase="roll";paintDice();setMsg(seat===G.mySeat?"Your turn. Tap a die to roll.":"Pass the device to "+label(seat)+" · tap the die when ready.")}
   else if(G.online){setMsg(label(seat)+" is taking a turn…")}
   else{setMsg(label(seat)+" is playing...");sleep(800).then(()=>{if(g===G&&!g.over)roll()})}
@@ -200,11 +203,11 @@ async function roll(){
   if(!availDice(seat).length){setMsg("No move possible.");await sleep(900);if(g!==G)return}
   next();
 }
-function onlineSnapshot(){if(!G)return null;const keys=["seats","team","rules","p","k","killed","last","stats","turn","dice","used","sel","phase","bonus","lock","over","pairMode"];return Object.fromEntries(keys.map(k=>[k,G[k]]))}
+function onlineSnapshot(){if(!G)return null;const keys=["seats","team","finishOrder","rules","p","k","killed","last","stats","turn","dice","used","sel","phase","bonus","lock","over","pairMode"];return Object.fromEntries(keys.map(k=>[k,G[k]]))}
 function broadcastFrame(kind,extra={}){if(!G?.online||!window.Online?.broadcastAnimation)return;window.Online.broadcastAnimation({kind,seq:++animationSeq,state:onlineSnapshot(),...extra}).catch(()=>{})}
 function publishOnline(actorSeat){if(!G?.online||!window.Online)return;const g=G;g.syncPending=true;hl();window.Online.publishGameState(onlineSnapshot(),actorSeat).then(v=>{if(G!==g)return;g.version=v;g.syncPending=false;hl()}).catch(err=>{if(G!==g)return;g.syncPending=false;setMsg("Game sync failed: "+(err.message||"reconnect and try again."));hl()})}
 function next(){
-  const g=G,seat=G.seats[G.turn];
+  const g=G,seat=G.seats[G.turn];if(done(seat)){G.bonus=false;G.lock=null;G.turn=(G.turn+1)%G.seats.length;sleep(300).then(()=>{if(g===G&&!g.over)startTurn()});publishOnline(seat);return}
   if(availDice(seat).length){G.phase="move";pick();publishOnline(seat);return}
   G.phase="busy";hl();
   if(G.bonus){G.bonus=false;toast("Bonus turn!");sfx("bonus");sleep(700).then(()=>{if(g===G&&!g.over)startTurn()})}
@@ -254,7 +257,7 @@ function pick(){
   if(!av.includes(G.sel))G.sel=av[0];
   const all=av.flatMap(di=>moves(seat,G.dice[di]).map(m=>[m,di]));
   hl();setMsg((G.team&&done(seat)?"Playing for your partner. ":"")+(seat===G.mySeat?"Tap a glowing piece":label(seat)+": tap a glowing piece")+(av.length>1?", or tap a die to switch.":"."));
-  if(new Set(all.map(([m])=>m.o+"-"+m.i+(m.pair?"-"+m.j:""))).size===1){
+  if(all.length===1){
     G.sel=all[0][1];hl();sleep(550).then(()=>{if(g===G&&!g.over&&G.phase==="move")play(seat,all[0][0],all[0][1])})}
 }
 async function play(seat,m,di){
@@ -266,21 +269,27 @@ async function play(seat,m,di){
   if(arr[m.i]<0){arr[m.i]=0;hop(m.i);sfx("enter");layout();broadcastFrame("move",{piece:[m.o,m.i],sound:"enter"});await sleep(280)}
   else for(let s=0;s<(m.pair?d/2:d);s++){ids.forEach(x=>{arr[x]=m.loop?(arr[x]+1)%52:arr[x]+1;hop(x)});layout();ids.forEach(x=>broadcastFrame("move",{piece:[m.o,x],sound:"step"}));await sleep(130);if(g!==G)return}
   if(m.loop)ids.forEach(x=>{g.k[m.o][x]=true});
+  if(m.enterHome)ids.forEach(x=>{g.k[m.o][x]=false});
   g.used[di]=true;
   const hit=enemyAt(m.o,m.t,m.loop,m.pair);
   if(hit.length){hit.forEach(([s,i])=>g.el[s][i].classList.add("poof"));if(g.online)broadcastFrame("capture",{victims:hit});toast("Captured!");sfx("kill");if(hit.some(h=>h[0]===g.mySeat))setTimeout(()=>sfx("sad"),450);else if(m.o===g.mySeat)setTimeout(()=>sfx("laugh"),450);hit.forEach(([s,i])=>burst(xy(s,i,g.p[s][i]),"💥"));await sleep(420);if(g!==G)return;
     hit.forEach(([s,i])=>{g.p[s][i]=-1;g.k[s][i]=false;g.el[s][i].classList.remove("poof");g.stats[s].d++});g.stats[m.o].k+=hit.length;stats();
     hit.forEach(([s])=>react(s,"😭"));react(m.o,"😂");
-    if(!g.killed[m.o]){g.killed[m.o]=true;g.k[m.o].forEach((kk,x)=>{if(kk){arr[x]=Math.min(arr[x],50);g.k[m.o][x]=false}})}
+    if(!g.killed[m.o]){g.killed[m.o]=true;g.k[m.o].forEach((kk,x)=>{if(kk&&!ids.includes(x)){arr[x]=Math.min(arr[x],50);g.k[m.o][x]=false}})}
     layout();broadcastFrame("state");if(g.rules.extraKill)g.bonus=true;if(g.rules.stay)g.lock=m.o+"-"+m.i}
   if(m.t===56&&!m.loop&&g.rules.extraHome){g.bonus=true;toast("Home! Bonus turn");sfx("home");burst([6.5,6.5],"⭐")}
   paintDice();broadcastFrame("state");if(checkWin()){publishOnline(G.seats[G.turn]);return}
   await sleep(300);if(g!==G)return;next();
 }
 function checkWin(){
-  let w=null;if(G.team){for(const t of[0,1])if(done(t)&&done(t+2))w=t}else for(const s of G.seats)if(done(s))w=s;
-  if(w===null)return false;G.over=true;sfx("win");try{localStorage.removeItem(SK)}catch(e){}
-  confetti();q("#gWinT").textContent="🏆 "+(G.team?(G.online?(w%2===G.mySeat%2?"Your team wins!":"The other team wins"):"Team "+(w%2?"B":"A")+" wins!"):(G.online?(w===G.mySeat?"You win!":label(w)+" wins"):(isHumanSeat(w)?label(w)+" wins!":label(w)+" wins")));
+  G.finishOrder=G.finishOrder||[];
+  const groups=G.team?[0,1]:G.seats;
+  groups.forEach(g=>{const finished=G.team?(done(g)&&done(g+2)):done(g);const key=G.team?"team-"+g:"seat-"+g;if(finished&&!G.finishOrder.includes(key))G.finishOrder.push(key)});
+  if(!G.team&&G.seats.length===2&&G.finishOrder.length===1){const winner=+G.finishOrder[0].slice(5),other=G.seats.find(s=>s!==winner);if(other!==undefined)G.finishOrder.push("seat-"+other)}
+  G.seats.forEach(s=>{const b=q("#cn"+s)?.querySelector("b");if(b)b.textContent=label(s)});
+  if(G.finishOrder.length<groups.length)return false;
+  const winner=+G.finishOrder[0].slice(5);G.over=true;sfx("win");try{localStorage.removeItem(SK)}catch(e){}
+  confetti();q("#gWinT").textContent="🏆 "+(G.team?(G.online?(winner===G.mySeat%2?"Your team wins!":"The other team wins"):("Team "+(winner?"B":"A")+" wins!")):(G.online?(winner===G.mySeat?"You win!":label(winner)+" wins"):(label(winner)+" wins")));
   q("#gWin").classList.remove("hidden");return true;
 }
 
