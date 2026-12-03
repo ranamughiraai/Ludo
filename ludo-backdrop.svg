@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520" fill="none">
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#56a8ff"/><stop offset="1" stop-color="#3157c9"/>
+    </linearGradient>
+    <linearGradient id="jade" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#54d0ad"/><stop offset="1" stop-color="#148a79"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ffd16b"/><stop offset="1" stop-color="#d18a28"/>
+    </linearGradient>
+  </defs>
+  <g opacity=".15" transform="rotate(-45 260 260)">
+    <rect x="-90" y="204" width="700" height="112" rx="18" fill="url(#blue)"/>
+    <path d="M-80 232H600M-80 260H600M-80 288H600" stroke="#fff" stroke-opacity=".58" stroke-width="2"/>
+    <path d="M-52 205V315M-24 205V315M4 205V315M32 205V315M60 205V315M88 205V315M116 205V315M144 205V315M172 205V315M200 205V315M228 205V315M256 205V315M284 205V315M312 205V315M340 205V315M368 205V315M396 205V315M424 205V315M452 205V315M480 205V315M508 205V315M536 205V315M564 205V315" stroke="#193e9a" stroke-opacity=".22" stroke-width="2"/>
+  </g>
+  <g transform="rotate(45 126 126)">
+    <rect x="54" y="54" width="144" height="144" rx="24" fill="url(#blue)" fill-opacity=".09" stroke="#386bc9" stroke-opacity=".16" stroke-width="2"/>
+    <g fill="#2454b5" fill-opacity=".18"><circle cx="91" cy="91" r="9"/><circle cx="162" cy="91" r="9"/><circle cx="126.5" cy="126" r="9"/><circle cx="91" cy="162" r="9"/><circle cx="162" cy="162" r="9"/></g>
+  </g>
+  <g transform="rotate(45 394 126)">
+    <rect x="336" y="68" width="116" height="116" rx="21" fill="url(#gold)" fill-opacity=".07" stroke="#bd8b35" stroke-opacity=".13" stroke-width="2"/>
+    <g fill="#a87822" fill-opacity=".17"><circle cx="365" cy="97" r="7"/><circle cx="423" cy="97" r="7"/><circle cx="394" cy="126" r="7"/><circle cx="365" cy="155" r="7"/><circle cx="423" cy="155" r="7"/></g>
+  </g>
+  <g transform="rotate(45 126 394)">
+    <rect x="68" y="336" width="116" height="116" rx="21" fill="url(#jade)" fill-opacity=".07" stroke="#168a78" stroke-opacity=".13" stroke-width="2"/>
+    <g fill="#147c6d" fill-opacity=".17"><circle cx="97" cy="365" r="7"/><circle cx="155" cy="365" r="7"/><circle cx="126" cy="394" r="7"/><circle cx="97" cy="423" r="7"/><circle cx="155" cy="423" r="7"/></g>
+  </g>
+  <g transform="rotate(45 394 394)">
+    <rect x="322" y="322" width="144" height="144" rx="24" fill="url(#blue)" fill-opacity=".07" stroke="#386bc9" stroke-opacity=".13" stroke-width="2"/>
+    <g fill="#2454b5" fill-opacity=".16"><circle cx="359" cy="359" r="9"/><circle cx="429" cy="359" r="9"/><circle cx="394" cy="394" r="9"/><circle cx="359" cy="429" r="9"/><circle cx="429" cy="429" r="9"/></g>
+  </g>
+  <path d="M260 30v66m0 328v66M30 260h66m328 0h66" stroke="#7e94b1" stroke-opacity=".1" stroke-width="2" stroke-linecap="round"/>
+</svg>
