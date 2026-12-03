@@ -88,6 +88,7 @@ document.body.appendChild(S);
 /* ---------- Rules ---------- */
 const partner=(a,b)=>G.team&&a!==b&&a%2===b%2;
 const done=s=>G.p[s].every(p=>p===56);
+const seatInactive=s=>done(s)&&(!G.team||done((s+2)%4));
 const rankKey=s=>G.team?"team-"+(s%2):"seat-"+s;
 const rankText=s=>{const i=(G.finishOrder||[]).indexOf(rankKey(s));return i<0?"":" · "+(["1st","2nd","3rd"][i]||`${i+1}th`)};
 const isHumanSeat=s=>G.online?s===G.mySeat:(G.humanSeats||[G.mySeat]).includes(s);
@@ -110,7 +111,7 @@ function one(o,i,d){
   return{o,i,t,loop,enterHome,cap:enemyAt(o,t,loop,false)};
 }
 function moves(seat,d){
-  const out=[],owners=G.team&&done(seat)&&!G.online?[(seat+2)%4]:[seat];
+  const out=[],owners=G.team&&done(seat)?[(seat+2)%4]:[seat];
   for(const o of owners){const P=G.p[o],ok=i=>G.lock!==o+"-"+i;
     P.forEach((p,i)=>{if(!ok(i))return;const m=one(o,i,d);if(m)out.push(m)});
     if(G.rules.pair&&d%2===0)for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){
@@ -188,7 +189,7 @@ function startGame(){
   G.my=P().my||0;setColors(G.online?0:G.my);window.scrollTo(0,0);draw();applyPrefs();layout();startTurn();
 }
 function startTurn(){
-  const g=G,seat=G.seats[G.turn];if(done(seat)){next();return}G.dice=[];G.used=[];G.sel=0;G.phase="busy";G.pairMode=false;save();hl();
+  const g=G,seat=G.seats[G.turn];if(seatInactive(seat)){next();return}G.dice=[];G.used=[];G.sel=0;G.phase="busy";G.pairMode=false;save();hl();
   if(isHumanSeat(seat)){G.phase="roll";paintDice();setMsg(seat===G.mySeat?"Your turn. Tap a die to roll.":"Pass the device to "+label(seat)+" · tap the die when ready.")}
   else if(G.online){setMsg(label(seat)+" is taking a turn…")}
   else{setMsg(label(seat)+" is playing...");sleep(800).then(()=>{if(g===G&&!g.over)roll()})}
@@ -207,7 +208,7 @@ function onlineSnapshot(){if(!G)return null;const keys=["seats","team","finishOr
 function broadcastFrame(kind,extra={}){if(!G?.online||!window.Online?.broadcastAnimation)return;window.Online.broadcastAnimation({kind,seq:++animationSeq,state:onlineSnapshot(),...extra}).catch(()=>{})}
 function publishOnline(actorSeat){if(!G?.online||!window.Online)return;const g=G;g.syncPending=true;hl();window.Online.publishGameState(onlineSnapshot(),actorSeat).then(v=>{if(G!==g)return;g.version=v;g.syncPending=false;hl()}).catch(err=>{if(G!==g)return;g.syncPending=false;setMsg("Game sync failed: "+(err.message||"reconnect and try again."));hl()})}
 function next(){
-  const g=G,seat=G.seats[G.turn];if(done(seat)){G.bonus=false;G.lock=null;G.turn=(G.turn+1)%G.seats.length;sleep(300).then(()=>{if(g===G&&!g.over)startTurn()});publishOnline(seat);return}
+  const g=G,seat=G.seats[G.turn];if(seatInactive(seat)){G.bonus=false;G.lock=null;G.turn=(G.turn+1)%G.seats.length;sleep(300).then(()=>{if(g===G&&!g.over)startTurn()});publishOnline(seat);return}
   if(availDice(seat).length){G.phase="move";pick();publishOnline(seat);return}
   G.phase="busy";hl();
   if(G.bonus){G.bonus=false;toast("Bonus turn!");sfx("bonus");sleep(700).then(()=>{if(g===G&&!g.over)startTurn()})}
