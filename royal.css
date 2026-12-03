@@ -1,0 +1,33 @@
+/* Royal and Royal 3D themes (blue and gold, glossy), plus a softly tinted Light theme */
+html[data-theme^=royal]{--bg:#0a2a6e;--panel:rgba(14,56,150,.86);--line:#f0b429;--text:#fff;--muted:#bcd2ff;--gold:#ffc62b;
+ --accent:linear-gradient(180deg,#ffe066,#f6a21a 58%,#e07a0b);--onaccent:#3a1f00;--field:rgba(4,22,66,.75);--tabs:rgba(4,22,66,.6);
+ --cell:#fffdf6;--cellb:#ddd5bd;--redp:#e5566b;--goldp:#f2c14e;--greenp:#2fbf94;--bluep:#4a82e8;
+ --display:"Lilita One","Trebuchet MS",system-ui,sans-serif;--body:"Nunito",system-ui,sans-serif;--shadow:0 8px 0 #06205a,0 18px 30px rgba(0,0,0,.4);
+ --bgimg:radial-gradient(38% 32% at 0 0,rgba(239,71,111,.28),transparent),radial-gradient(38% 32% at 100% 0,rgba(255,198,43,.25),transparent),
+ radial-gradient(38% 32% at 100% 100%,rgba(46,196,160,.25),transparent),radial-gradient(38% 32% at 0 100%,rgba(77,141,255,.3),transparent),
+ repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 38px,transparent 38px 76px),repeating-linear-gradient(-45deg,rgba(255,255,255,.045) 0 38px,transparent 38px 76px),
+ radial-gradient(ellipse at 50% 28%,#2d6be0 0,#1747a8 46%,#08225c 100%)}
+html[data-theme^=royal] h1,html[data-theme^=royal] h2,html[data-theme^=royal] .brand,html[data-theme^=royal] .logo,html[data-theme^=royal] .mode b,html[data-theme^=royal] .sub,html[data-theme^=royal] .gtop{
+ font-weight:400;letter-spacing:.01em;text-shadow:0 3px 0 #0a2158,0 6px 12px rgba(0,0,0,.35)}
+html[data-theme^=royal] body,html[data-theme^=royal]{color:#fff}
+html[data-theme^=royal] .btn{border:2px solid #fff3b0;font-weight:800;box-shadow:0 5px 0 #a8550a,0 12px 18px rgba(0,0,0,.35);text-shadow:0 1px 0 rgba(255,255,255,.4)}
+html[data-theme^=royal] .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #a8550a}
+html[data-theme^=royal] .btn.ghost{background:linear-gradient(180deg,#3a7ae8,#123f9e);color:#fff;border:2px solid #ffc62b;box-shadow:0 5px 0 #06205a,0 12px 18px rgba(0,0,0,.35);text-shadow:0 2px 0 #0a2158}
+html[data-theme^=royal] .login,html[data-theme^=royal] .mode,html[data-theme^=royal] .rules,html[data-theme^=royal] .corner,html[data-theme^=royal] .czbox,html[data-theme^=royal] .gwin>div,html[data-theme^=royal] .seg button{
+ background:linear-gradient(180deg,#2467d8,#0f3a96);border:3px solid #ffc62b;box-shadow:inset 0 2px 0 rgba(255,255,255,.32),0 6px 0 #06205a,0 14px 24px rgba(0,0,0,.35)}
+html[data-theme^=royal] .seg button{border-width:2px;border-radius:14px;box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 4px 0 #06205a}
+html[data-theme^=royal] .seg button[aria-pressed=true],html[data-theme^=royal] .mode[aria-pressed=true]{background:var(--accent);color:#3a1f00;border-color:#fff3b0;text-shadow:none}
+html[data-theme^=royal] .mode[aria-pressed=true] span,html[data-theme^=royal] .mode[aria-pressed=true] b{color:#3a1f00;text-shadow:none}
+html[data-theme^=royal] .corner.on{border-color:#fff;box-shadow:0 0 0 4px var(--c),0 6px 0 #06205a}
+html[data-theme^=royal] input[type=text],html[data-theme^=royal] input[type=email],html[data-theme^=royal] input[type=password]{background:var(--field);color:#fff;border:2px solid #4a82e8}
+html[data-theme^=royal] .rule{border-color:rgba(255,198,43,.25)}html[data-theme^=royal] .rule:hover{background:rgba(255,255,255,.06)}
+html[data-theme^=royal] #board{border:6px solid #ffc62b;border-radius:20px;box-shadow:0 0 0 4px #0a2a6e,0 18px 0 #06205a,0 30px 40px rgba(0,0,0,.45)}
+html[data-theme^=royal] .sw[aria-checked=true]{background:#2ec4a0}
+html[data-theme^=royal] #czOpen,html[data-theme^=royal] #themes{border:2px solid #ffc62b}
+/* Royal 3D: deeper bevels and a slightly tilted board on wide screens */
+html[data-theme=royal3d] .btn{box-shadow:0 8px 0 #a8550a,0 16px 22px rgba(0,0,0,.4)}
+html[data-theme=royal3d] .btn.ghost{box-shadow:0 8px 0 #06205a,0 16px 22px rgba(0,0,0,.4)}
+html[data-theme=royal3d] .mode,html[data-theme=royal3d] .rules,html[data-theme=royal3d] .login{box-shadow:inset 0 3px 0 rgba(255,255,255,.4),0 10px 0 #06205a,0 22px 30px rgba(0,0,0,.4)}
+@media(min-width:900px){html[data-theme=royal3d] #board{transform:perspective(1500px) rotateX(9deg);transform-origin:50% 100%}}
+/* Light theme: soft four-colour tint in the corners */
+html[data-theme=light]{--bgimg:radial-gradient(40% 34% at 0 0,rgba(200,55,75,.12),transparent),radial-gradient(40% 34% at 100% 0,rgba(217,164,65,.16),transparent),radial-gradient(40% 34% at 100% 100%,rgba(31,157,122,.13),transparent),radial-gradient(40% 34% at 0 100%,rgba(47,111,222,.13),transparent),#f7f5f1}
