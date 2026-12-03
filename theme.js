@@ -4,7 +4,7 @@ const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v
 let st={};try{st=JSON.parse(get("ludo_prefs"))||{}}catch(e){}
 const PR=window.PR={piece:"orb",btheme:"classic",my:0,psize:100,bsize:760,sound:true,vol:60,soundPack:"classic",soundDice:true,soundMove:true,soundCapture:true,soundCelebration:true,autosave:true,avatar:"🙂",notifications:false,dmode:"normal",...st};
 const commit=()=>{put("ludo_prefs",JSON.stringify(PR));window.applyPrefs&&window.applyPrefs()};
-const THEMES=[["royal","#1d5bd0","#ffc62b"],["royal3d","#0b2d78","#ff9d1c"],["light","#f7f5f1","#c8374b"],["dark","#14121f","#e0b862"],["aurora","#c9b3ff","#ff8fc2"],["sunset","#ffb08a","#c2185b"]];
+const THEMES=[["light","#f7f5f1","#c8374b"],["royal","#1d5bd0","#ffc62b"],["royal3d","#0b2d78","#ff9d1c"],["dark","#14121f","#e0b862"],["aurora","#c9b3ff","#ff8fc2"],["sunset","#ffb08a","#c2185b"]];
 const BOARDS=[["classic","Classic"],["slate","Slate"],["cream","Cream"],["mint","Mint"]];
 const COLS=[["#c8374b","Red"],["#d9a441","Amber"],["#1f9d7a","Green"],["#2f6fde","Blue"]];
 const SHAPES=[["orb","Orb"],["ring","Ring"],["diamond","Diamond"],["star","Star"],["hex","Hexagon"],["heart","Heart"],["shield","Shield"]];
@@ -13,7 +13,7 @@ if(AVATARS.includes(window.LudoProfileAvatar)){PR.avatar=window.LudoProfileAvata
 const B=(g,v,inner,cls="")=>`<button data-g="${g}" data-v="${v}" class="${cls}" aria-pressed="false">${inner}</button>`;
 const box=document.createElement("div");box.id="cz";box.className="gwin hidden";
 box.innerHTML=`<div class="czbox"><h2 style="margin-bottom:6px">Customize</h2>
-<h3>App theme</h3><div class="seg">${THEMES.map(([n,a,b])=>B("theme",n,`<i class="tdot" style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></i>${({royal3d:"Royal 3D"})[n]||n[0].toUpperCase()+n.slice(1)}`)).join("")}</div>
+<h3>App theme</h3><div class="seg">${THEMES.map(([n,a,b])=>B("theme",n,`<i class="tdot" style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></i>${({royal3d:"Royal 3D",light:"Classic"})[n]||n[0].toUpperCase()+n.slice(1)}`)).join("")}</div>
 <h3>Board</h3><div class="seg">${BOARDS.map(([n,l])=>B("btheme",n,l)).join("")}</div>
 <h3>Your colour <small>(next game)</small></h3><div class="seg">${COLS.map(([c,l],i)=>B("my",i,`<i class="tdot" style="background:${c}"></i>${l}`)).join("")}</div>
 <h3>Piece shape</h3><div class="seg pieces">${SHAPES.map(([n,l])=>B("piece",n,`<i class="pv" style="--c:#c8374b"></i>${l}`,"ps-"+n)).join("")}</div>
@@ -91,7 +91,7 @@ box.onchange=async e=>{
   }
 };
 open.onclick=()=>{const opening=box.classList.contains("hidden");if(opening){paint();box.querySelector("#notifStatus").textContent="";box.classList.remove("hidden")}else box.classList.add("hidden")};
-document.documentElement.dataset.theme=get("theme")||"royal";
+document.documentElement.dataset.theme=get("theme")||"light";
 /* dice mode (lives in the game menu) */
 const D=document.getElementById("dmode"),H=document.getElementById("dhint"),DH={normal:"Fair dice.",furious:"Sixes come up much more, and numbers that capture come up less.",builder:"Numbers that capture come up more, and sixes are rarer."};
 function setD(d){PR.dmode=d;state.dmode=d;commit();D.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.d===d));H.textContent=DH[d]}
