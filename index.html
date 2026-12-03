@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#f7f5f1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){}</script>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Lilita+One&family=Nunito:wght@400;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("theme")||"royal"}catch(e){}</script>
 <style>
 :root{
   --bg:#f7f5f1; --panel:#ffffff; --line:#e8e4dc; --text:#1b1a22; --muted:#7a7683; --gold:#b08d4a;
@@ -124,6 +124,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,52px);let
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="royal.css?v=royal-20261203">
 <style id="classic-ludo-backdrop">
 body{position:relative;isolation:isolate;background-image:radial-gradient(ellipse at 12% 14%,color-mix(in srgb,var(--red) 8%,transparent),transparent 35%),radial-gradient(ellipse at 88% 82%,color-mix(in srgb,var(--blue) 9%,transparent),transparent 38%),linear-gradient(145deg,var(--bg),color-mix(in srgb,var(--bg) 92%,var(--gold)))}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.34;background-image:radial-gradient(circle,color-mix(in srgb,var(--blue) 18%,transparent) 0 5px,transparent 6px),radial-gradient(circle,color-mix(in srgb,var(--red) 16%,transparent) 0 5px,transparent 6px),linear-gradient(90deg,transparent 0 47.6%,color-mix(in srgb,var(--blue) 8%,transparent) 47.6% 52.4%,transparent 52.4%),linear-gradient(0deg,transparent 0 47.6%,color-mix(in srgb,var(--gold) 9%,transparent) 47.6% 52.4%,transparent 52.4%),repeating-linear-gradient(0deg,transparent 0 47px,color-mix(in srgb,var(--text) 3%,transparent) 48px 49px),repeating-linear-gradient(90deg,transparent 0 47px,color-mix(in srgb,var(--text) 3%,transparent) 48px 49px);background-size:74px 74px,74px 74px,100% 100%,100% 100%,49px 49px,49px 49px;background-position:10px 12px,47px 48px,center,center,center,center;mask-image:linear-gradient(180deg,transparent 0%,#000 12%,#000 88%,transparent 100%)}
@@ -509,7 +510,7 @@ $("#startBtn").onclick=()=>{if(!state.mode)return;store.set("setup",state);if(st
 </script>
 <script src="game.js?v=mobile-audio-20261202"></script>
 <script src="online.js?v=rpc-response-20261202"></script>
-<script src="theme.js?v=customize-mobile-20261202"></script>
+<script src="theme.js?v=royal-20261203"></script>
 <script src="branding.js?v=home-brand-20261202"></script>
 </body>
 </html>
