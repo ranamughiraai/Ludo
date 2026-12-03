@@ -3,7 +3,7 @@ html[data-theme^=royal]{--bg:#0a2a6e;--panel:rgba(14,56,150,.86);--line:#f0b429;
  --accent:linear-gradient(180deg,#ffe066,#f6a21a 58%,#e07a0b);--onaccent:#3a1f00;--field:rgba(4,22,66,.75);--tabs:rgba(4,22,66,.6);
  --cell:#fffdf6;--cellb:#ddd5bd;--redp:#e5566b;--goldp:#f2c14e;--greenp:#2fbf94;--bluep:#4a82e8;
  --display:"Lilita One","Trebuchet MS",system-ui,sans-serif;--body:"Nunito",system-ui,sans-serif;--shadow:0 8px 0 #06205a,0 18px 30px rgba(0,0,0,.4);
- --bgimg:radial-gradient(38% 32% at 0 0,rgba(239,71,111,.28),transparent),radial-gradient(38% 32% at 100% 0,rgba(255,198,43,.25),transparent),
+ --bgimg:url(bg-ludo-royal.svg) 0 0/420px 420px,radial-gradient(38% 32% at 0 0,rgba(239,71,111,.28),transparent),radial-gradient(38% 32% at 100% 0,rgba(255,198,43,.25),transparent),
  radial-gradient(38% 32% at 100% 100%,rgba(46,196,160,.25),transparent),radial-gradient(38% 32% at 0 100%,rgba(77,141,255,.3),transparent),
  repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 38px,transparent 38px 76px),repeating-linear-gradient(-45deg,rgba(255,255,255,.045) 0 38px,transparent 38px 76px),
  radial-gradient(ellipse at 50% 28%,#2d6be0 0,#1747a8 46%,#08225c 100%)}
@@ -29,5 +29,5 @@ html[data-theme=royal3d] .btn{box-shadow:0 8px 0 #a8550a,0 16px 22px rgba(0,0,0,
 html[data-theme=royal3d] .btn.ghost{box-shadow:0 8px 0 #06205a,0 16px 22px rgba(0,0,0,.4)}
 html[data-theme=royal3d] .mode,html[data-theme=royal3d] .rules,html[data-theme=royal3d] .login{box-shadow:inset 0 3px 0 rgba(255,255,255,.4),0 10px 0 #06205a,0 22px 30px rgba(0,0,0,.4)}
 @media(min-width:900px){html[data-theme=royal3d] #board{transform:perspective(1500px) rotateX(9deg);transform-origin:50% 100%}}
-/* Light theme: soft four-colour tint in the corners */
-html[data-theme=light]{--bgimg:radial-gradient(40% 34% at 0 0,rgba(200,55,75,.12),transparent),radial-gradient(40% 34% at 100% 0,rgba(217,164,65,.16),transparent),radial-gradient(40% 34% at 100% 100%,rgba(31,157,122,.13),transparent),radial-gradient(40% 34% at 0 100%,rgba(47,111,222,.13),transparent),#f7f5f1}
+/* Classic (light) theme: soft four-colour tint plus faint Ludo drawings (boards, dice, pawns, stars) */
+html[data-theme=light]{--bgimg:url(bg-ludo.svg) 0 0/420px 420px,radial-gradient(40% 34% at 0 0,rgba(200,55,75,.12),transparent),radial-gradient(40% 34% at 100% 0,rgba(217,164,65,.16),transparent),radial-gradient(40% 34% at 100% 100%,rgba(31,157,122,.13),transparent),radial-gradient(40% 34% at 0 100%,rgba(47,111,222,.13),transparent),#f7f5f1}
