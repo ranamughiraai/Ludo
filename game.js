@@ -189,7 +189,7 @@ function startGame(){
   const seats=online?Online.currentSeats():n===2?[0,2]:n===3?[0,1,2]:[0,1,2,3];
   const humans=online?[Online.localSeat()]:(team?((+st.humans===2&&st.teamHumanLayout==="same"?[0,2]:[0,1,2,3]).slice(0,Math.max(1,Math.min(4,+st.humans||1)))):seats.slice(0,Math.max(1,Math.min(seats.length,+st.humans||1))));
   animationSeq=0;remoteAnimationSeq=0;
-  G={online,mySeat:online?Online.localSeat():0,humanSeats:humans,version:0,syncPending:false,seats,team,finishOrder:[],rules:{...st.rules,dmode:st.dmode||"normal"},p:[0,1,2,3].map(()=>[-1,-1,-1,-1]),
+  G={online,mySeat:online?Online.localSeat():0,humanSeats:humans,version:0,syncPending:false,seats,team,finishOrder:[],gameId:Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10),rules:{...st.rules,dmode:st.dmode||"normal"},p:[0,1,2,3].map(()=>[-1,-1,-1,-1]),
      k:[0,1,2,3].map(()=>[0,0,0,0].map(()=>false)),killed:[false,false,false,false],last:[],stats:[0,1,2,3].map(()=>({k:0,d:0})),turn:0,dice:[],used:[],sel:0,phase:"busy",bonus:false,lock:null,over:false,pairMode:false};
   q("#home").classList.add("hidden");q("#czOpen")?.classList.add("hidden");S.classList.remove("hidden");q("#gWin").classList.add("hidden");
   G.my=P().my||0;setColors(G.online?0:G.my);window.scrollTo(0,0);draw();applyPrefs();layout();startTurn();
@@ -210,7 +210,7 @@ async function roll(){
   if(!availDice(seat).length){setMsg("No move possible.");await sleep(900);if(g!==G)return}
   next();
 }
-function onlineSnapshot(){if(!G)return null;const keys=["seats","team","finishOrder","rules","p","k","killed","last","stats","turn","dice","used","sel","phase","bonus","lock","over","pairMode"];return Object.fromEntries(keys.map(k=>[k,G[k]]))}
+function onlineSnapshot(){if(!G)return null;const keys=["seats","team","finishOrder","gameId","rules","p","k","killed","last","stats","turn","dice","used","sel","phase","bonus","lock","over","pairMode"];return Object.fromEntries(keys.map(k=>[k,G[k]]))}
 function broadcastFrame(kind,extra={}){if(!G?.online||!window.Online?.broadcastAnimation)return;window.Online.broadcastAnimation({kind,seq:++animationSeq,state:onlineSnapshot(),...extra}).catch(()=>{})}
 function publishOnline(actorSeat){if(!G?.online||!window.Online)return;const g=G;g.syncPending=true;hl();window.Online.publishGameState(onlineSnapshot(),actorSeat).then(v=>{if(G!==g)return;g.version=v;g.syncPending=false;hl()}).catch(err=>{if(G!==g)return;g.syncPending=false;setMsg("Game sync failed: "+(err.message||"reconnect and try again."));hl()})}
 function next(){
@@ -295,7 +295,7 @@ function checkWin(){
   if(!G.team&&G.seats.length===2&&G.finishOrder.length===1){const winner=+G.finishOrder[0].slice(5),other=G.seats.find(s=>s!==winner);if(other!==undefined)G.finishOrder.push("seat-"+other)}
   G.seats.forEach(s=>{const b=q("#cn"+s)?.querySelector("b");if(b)b.textContent=label(s)});
   if(G.finishOrder.length<groups.length)return false;
-  const winner=+G.finishOrder[0].slice(5);G.over=true;sfx("win");try{localStorage.removeItem(SK)}catch(e){}
+  const winner=+G.finishOrder[0].slice(5);G.over=true;G.gameId=G.gameId||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);sfx("win");const localWon=G.team?winner===G.mySeat%2:winner===G.mySeat;window.dispatchEvent(new CustomEvent("ludo:profile-result",{detail:{gameId:G.gameId,won:localWon}}));try{localStorage.removeItem(SK)}catch(e){}
   confetti();q("#gWinT").textContent="🏆 "+(G.team?(G.online?(winner===G.mySeat%2?"Your team wins!":"The other team wins"):("Team "+(winner?"B":"A")+" wins!")):(G.online?(winner===G.mySeat?"You win!":label(winner)+" wins"):(label(winner)+" wins")));
   q("#gWin").classList.remove("hidden");return true;
 }
